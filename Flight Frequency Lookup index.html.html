@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK Airband Flight Frequency Lookup</title>
+  <style>
+    /* =========================================================================
+       ZERO-DEPENDENCY SYSTEM STYLES & DARK-MODE RADIO THEME
+       ========================================================================= */
+    :root {
+      --bg-base: #080c14;
+      --bg-panel: #101726;
+      --bg-input: #0a0f1a;
+      --bg-elevated: #172033;
+      --border-subtle: #243049;
+      --border-strong: #3b4d70;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-amber: #fbbf24;
+      --accent-amber-dark: #d97706;
+      --accent-emerald: #10b981;
+      --accent-sky: #38bdf8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Layout Container */
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Header */
+    .app-header {
+      background-color: #060911;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 16px 0;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kicker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--accent-amber);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      margin: 4px 0 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      text-decoration: none;
+      min-height: 40px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-amber {
+      background-color: var(--accent-amber);
+      color: #090d16;
+    }
+    .btn-amber:hover {
+      background-color: #fcd34d;
+    }
+
+    .btn-emerald {
+      background-color: var(--accent-emerald);
+      color: #04130d;
+    }
+    .btn-emerald:hover {
+      background-color: #34d399;
+    }
+
+    .btn-dark {
+      background-color: var(--bg-elevated);
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+    .btn-dark:hover {
+      background-color: #1e293b;
+    }
+
+    /* Notice Banner */
+    .notice-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background-color: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .notice-tag {
+      display: inline-block;
+      background-color: var(--accent-amber);
+      color: #090d16;
+      font-weight: 800;
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+
+    /* Main Content Stack */
+    main {
+      padding: 20px 0 40px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+    }
+
+    .section-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Preset Grid */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .preset-card {
+      text-align: left;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 11px 13px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+    }
+
+    .preset-card:hover {
+      border-color: var(--accent-amber);
+      background-color: #0f1626;
+    }
+
+    .preset-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-amber);
+    }
+
+    .preset-pill {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      background-color: var(--bg-elevated);
+      color: var(--text-muted);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .preset-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Form Grid */
+    .form-grid-top {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .form-grid-bottom {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field-control {
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 42px;
+    }
+
+    .field-control:focus {
+      outline: none;
+      border-color: var(--accent-amber);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18);
+    }
+
+    .field-callsign {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .airline-note {
+      font-size: 11px;
+      color: var(--accent-amber);
+      margin-top: 5px;
+      min-height: 16px;
+    }
+
+    /* Two-Column Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Primary VFO Frequency Readout Card */
+    .vfo-card {
+      background: linear-gradient(145deg, #151e33 0%, #0b101d 100%);
+      border: 2px solid var(--accent-amber);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+    }
+
+    .vfo-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .vfo-tag {
+      background-color: var(--accent-amber);
+      color: #090d16;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .vfo-route-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .vfo-body {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 8px 0;
+    }
+
+    .vfo-digits {
+      font-family: var(--font-mono);
+      font-size: clamp(2rem, 4.5vw, 3.15rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--accent-amber);
+      line-height: 1.1;
+    }
+
+    .vfo-unit {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: 6px;
+    }
+
+    .vfo-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 4px 0 0 0;
+    }
+
+    .vfo-alternates {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .alt-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .freq-chip {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .freq-chip:hover {
+      border-color: var(--accent-amber);
+      color: var(--accent-amber);
+    }
+
+    /* Handover Step List */
+    .handover-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-card {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .step-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .step-card.is-active {
+      background-color: rgba(251, 191, 36, 0.1);
+      border: 2px solid var(--accent-amber);
+    }
+
+    .step-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1 1 240px;
+    }
+
+    .sector-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+    }
+
+    .step-stage {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .step-card.is-active .step-stage {
+      color: var(--accent-amber);
+    }
+
+    .active-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background-color: var(--accent-amber);
+      color: #090d16;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    .step-detail {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .step-freq-box {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent-emerald);
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      padding: 6px 11px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .step-card.is-active .step-freq-box {
+      color: var(--accent-amber);
+      border-color: var(--accent-amber);
+    }
+
+    /* SVG Map Box */
+    .map-frame {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background-color: #050810;
+      overflow: hidden;
+    }
+
+    .map-frame svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+
+    .acc-poly {
+      cursor: pointer;
+      transition: opacity 0.15s ease, stroke-width 0.15s ease, filter 0.15s ease;
+    }
+
+    .acc-poly:hover {
+      filter: brightness(1.15);
+    }
+
+    .acc-poly.is-active {
+      stroke: #ffffff !important;
+      stroke-width: 3.4 !important;
+      filter: brightness(1.18);
+    }
+
+    .acc-poly.is-muted {
+      opacity: 0.28;
+    }
+
+    @keyframes dashMove {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+
+    .flight-line {
+      stroke-dasharray: 8 6;
+      animation: dashMove 1.4s linear infinite;
+    }
+
+    .inspector-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .inspector-title {
+      font-weight: 800;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .band-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      margin-top: 6px;
+    }
+
+    /* Reference Directory Table */
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-elevated);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .tab-btn.is-active {
+      background-color: var(--accent-amber);
+      color: #090d16;
+      border-color: var(--accent-amber);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background-color: #070b13;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background-color: rgba(255, 255, 255, 0.02);
+    }
+
+    .code-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      white-space: nowrap;
+    }
+
+    /* Footer */
+    .app-footer {
+      border-top: 1px solid var(--border-subtle);
+      background-color: #060911;
+      padding: 18px 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      background-color: var(--accent-emerald);
+      color: #04130d;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-top">
+        <div>
+          <div class="kicker-badge">UK Civil &amp; Military Airband • AM Mode Only</div>
+          <h1>UK Airband Flight Frequency Lookup</h1>
+          <p class="subtitle">
+            Match UK flight callsigns, airports, and altitude slices to UK ACC sectors (<strong>S1–S8</strong> &amp; <strong>N1–N9</strong>) and Tower/Approach AM frequencies.
+          </p>
+        </div>
+        <div class="header-actions">
+          <button id="exportCsvBtn" type="button" class="btn btn-emerald">
+            <span>Export Radio Scan List (.CSV)</span>
+          </button>
+          <button id="resetBtn" type="button" class="btn btn-dark">
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="notice-bar">
+        <span class="notice-tag">Reference Allocation Guide</span>
+        Frequencies shown here are static UK reference allocations matched to UK ACC sectors (<strong>S1–S8</strong> / <strong>N1–N9</strong>) and airports/bases. Live ATC audio is not streamed in-browser—tune a physical UK airband receiver in <strong>AM mode</strong> and always verify operational frequencies against current NATS UK AIP charts. Under the UK Wireless Telegraphy Act 2006, only monitor transmissions you are permitted to receive and never transmit on aviation frequencies (especially <strong>121.500 MHz</strong> Guard).
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. One-Click UK Preset Flights -->
+    <section class="panel" aria-label="Preset UK flights">
+      <div class="section-header">
+        <h2 class="section-title">One-Click UK Preset Flights</h2>
+        <span class="section-hint">Tap any preset to populate the flight route, phase, altitude, and AM frequencies</span>
+      </div>
+      <div id="presetGrid" class="preset-grid"></div>
+    </section>
+
+    <!-- 2. Quick Flight & Route Lookup Controls -->
+    <section class="panel" aria-label="Flight and route lookup form">
+      <div class="section-header">
+        <h2 class="section-title">Quick Flight &amp; Route Lookup</h2>
+        <span class="section-hint">Select UK origin, destination, flight phase &amp; altitude band</span>
+      </div>
+
+      <div class="form-grid-top">
+        <div>
+          <label for="callsignInput" class="field-label">Flight Callsign / Number</label>
+          <input
+            id="callsignInput"
+            type="text"
+            placeholder="e.g. BAW123, EZY45Z, RYR82K, VIR3"
+            class="field-control field-callsign"
+          />
+          <div id="airlineHint" class="airline-note"></div>
+        </div>
+
+        <div>
+          <label for="originSelect" class="field-label">UK Origin Airport / Entry</label>
+          <select id="originSelect" class="field-control"></select>
+        </div>
+
+        <div>
+          <label for="destSelect" class="field-label">UK Destination Airport / Exit</label>
+          <select id="destSelect" class="field-control"></select>
+        </div>
+
+        <div>
+          <label for="quickFilterInput" class="field-label">Filter Directory / Quick Jump</label>
+          <input
+            id="quickFilterInput"
+            type="text"
+            placeholder="e.g. EGGD, Brecon, S1, LHR..."
+            class="field-control"
+          />
+        </div>
+      </div>
+
+      <div class="form-grid-bottom">
+        <div>
+          <label for="phaseSelect" class="field-label">Flight Phase</label>
+          <select id="phaseSelect" class="field-control">
+            <option value="dep_tower">Departure Ground / Tower</option>
+            <option value="dep_approach">Departure Climb / Approach</option>
+            <option value="cruise" selected>En-Route Cruise</option>
+            <option value="arr_approach">Arrival Descent / Approach</option>
+            <option value="arr_tower">Landing Tower</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="altitudeSelect" class="field-label">Altitude Band (Height-Matched Slice)</label>
+          <select id="altitudeSelect" class="field-control">
+            <option value="low_tower">Ground / Low (&lt;6,500 ft)</option>
+            <option value="lower" selected>Low / Mid (6,500–24,500 ft)</option>
+            <option value="mid">Mid / High (24,500–33,500 ft)</option>
+            <option value="upper">Upper (33,500+ ft)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 & 4. Primary Frequency Card + Handover List + Interactive Inline SVG UK Sector Map -->
+    <div class="workspace-grid">
+      <div class="left-col">
+        <!-- Primary Frequency Readout Card -->
+        <section class="vfo-card" aria-label="Primary frequency readout">
+          <div class="vfo-header">
+            <span class="vfo-tag">Tune Your Radio (AM Mode)</span>
+            <span id="routeBadge" class="vfo-route-pill">EZY604 • BRS → EDI</span>
+          </div>
+
+          <div class="vfo-body">
+            <div>
+              <div id="primaryFreqDigits" class="vfo-digits">129.425 MHz AM</div>
+              <div id="primaryUnitTitle" class="vfo-unit">S1 • BRECON — Brecon (Wales &amp; W Midlands)</div>
+              <p id="primaryDesc" class="vfo-desc">
+                Height slice: 6,500–24,500 ft • Set radio modulation to AM.
+              </p>
+            </div>
+            <button id="copyPrimaryBtn" type="button" class="btn btn-amber">
+              <span>Copy Frequency</span>
+            </button>
+          </div>
+
+          <div class="vfo-alternates">
+            <div class="alt-label">All Height Bands / Channels for This Controller Unit:</div>
+            <div id="alternateChips" class="chip-row"></div>
+          </div>
+        </section>
+
+        <!-- Full Handover Frequency List -->
+        <section class="panel" aria-label="Full flight handover frequency list">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Full Handover Frequency Sequence</h2>
+              <span class="section-hint">Tap any step to select it in the primary readout above, or export all steps to CSV</span>
+            </div>
+            <span id="stepCountPill" class="vfo-route-pill">6 channels</span>
+          </div>
+          <div id="handoverList" class="handover-list"></div>
+        </section>
+      </div>
+
+      <!-- Interactive Inline SVG UK Sector Map -->
+      <section class="panel" aria-label="Interactive UK ACC sector map">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">UK ACC Sector Map (S1–S8 &amp; N1–N9)</h2>
+            <span class="section-hint">Highlighted corridor along flight path • Click any sector to inspect</span>
+          </div>
+          <button id="clearInspectBtn" type="button" class="btn btn-dark" style="display:none; padding:5px 10px; min-height:30px; font-size:11px;">
+            Show Route
+          </button>
+        </div>
+
+        <div class="map-frame">
+          <svg
+            id="ukSectorSvg"
+            viewBox="0 0 560 760"
+            role="img"
+            aria-label="Interactive map of UK en-route ACC sectors S1 to S8 and N1 to N9"
+          >
+            <defs>
+              <pattern id="radarGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+                <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#182236" stroke-width="0.75" />
+              </pattern>
+            </defs>
+
+            <!-- Background -->
+            <rect x="0" y="0" width="560" height="760" fill="#050810" />
+            <rect x="0" y="0" width="560" height="760" fill="url(#radarGrid)" />
+
+            <!-- NORTH ACC SECTORS (N1 - N9) -->
+            <g>
+              <polygon id="poly-N1" data-sector="N1" points="145,25 255,35 270,155 185,175 115,135" fill="#7c3aed" fill-opacity="0.80" stroke="#ddd6fe" stroke-width="1.6" class="acc-poly" />
+              <text x="195" y="102" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">N1 HEBRIDES</text>
+            </g>
+            <g>
+              <polygon id="poly-N2" data-sector="N2" points="255,35 375,45 435,155 340,175 270,155" fill="#e11d48" fill-opacity="0.80" stroke="#fecdd3" stroke-width="1.6" class="acc-poly" />
+              <text x="342" y="112" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">N2 MORAY</text>
+            </g>
+            <g>
+              <polygon id="poly-N3" data-sector="N3" points="115,135 185,175 245,170 250,255 130,245" fill="#0d9488" fill-opacity="0.82" stroke="#99f6e4" stroke-width="1.6" class="acc-poly" />
+              <text x="184" y="210" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">N3 CENTRAL</text>
+            </g>
+            <g>
+              <polygon id="poly-N4" data-sector="N4" points="245,170 340,175 345,250 250,255" fill="#0284c7" fill-opacity="0.82" stroke="#bae6fd" stroke-width="1.6" class="acc-poly" />
+              <text x="296" y="216" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" pointer-events="none">N4 MONTROSE</text>
+            </g>
+            <g>
+              <polygon id="poly-N5" data-sector="N5" points="55,245 130,245 205,252 195,345 65,335" fill="#475569" fill-opacity="0.85" stroke="#e2e8f0" stroke-width="1.6" class="acc-poly" />
+              <text x="128" y="298" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">N5 RATHLIN</text>
+            </g>
+            <g>
+              <polygon id="poly-N6" data-sector="N6" points="205,252 315,248 335,345 225,355 195,345" fill="#d97706" fill-opacity="0.85" stroke="#fef08a" stroke-width="1.6" class="acc-poly" />
+              <text x="266" y="305" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" pointer-events="none">N6 DEANCROSS</text>
+            </g>
+            <g>
+              <polygon id="poly-N7" data-sector="N7" points="340,175 445,195 455,285 335,285 345,250" fill="#4f46e5" fill-opacity="0.82" stroke="#c7d2fe" stroke-width="1.6" class="acc-poly" />
+              <text x="396" y="242" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">N7 TYNE</text>
+            </g>
+            <g>
+              <polygon id="poly-N8" data-sector="N8" points="335,285 455,285 460,405 345,405 335,345" fill="#059669" fill-opacity="0.82" stroke="#a7f3d0" stroke-width="1.6" class="acc-poly" />
+              <text x="398" y="352" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">N8 HUMBER</text>
+            </g>
+            <g>
+              <polygon id="poly-N9" data-sector="N9" points="195,345 335,345 345,405 205,405" fill="#6d28d9" fill-opacity="0.82" stroke="#ede9fe" stroke-width="1.6" class="acc-poly" />
+              <text x="272" y="380" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">N9 LAKES</text>
+            </g>
+
+            <!-- SOUTH ACC SECTORS (S1 - S8) -->
+            <g>
+              <polygon id="poly-S1" data-sector="S1" points="125,405 245,405 268,545 135,545 105,475" fill="#ea580c" fill-opacity="0.86" stroke="#fed7aa" stroke-width="1.8" class="acc-poly" />
+              <text x="188" y="478" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" pointer-events="none">S1 BRECON</text>
+            </g>
+            <g>
+              <polygon id="poly-S2" data-sector="S2" points="245,405 355,405 375,535 268,545" fill="#0d9488" fill-opacity="0.86" stroke="#99f6e4" stroke-width="1.8" class="acc-poly" />
+              <text x="312" y="478" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">S2 DAVENTRY</text>
+            </g>
+            <g>
+              <polygon id="poly-S8" data-sector="S8" points="355,405 495,415 485,500 368,495" fill="#0284c7" fill-opacity="0.84" stroke="#bae6fd" stroke-width="1.8" class="acc-poly" />
+              <text x="426" y="456" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">S8 NORTHSEA</text>
+            </g>
+            <g>
+              <polygon id="poly-S7" data-sector="S7" points="368,495 485,500 475,585 385,580" fill="#65a30d" fill-opacity="0.86" stroke="#ecfccb" stroke-width="1.8" class="acc-poly" />
+              <text x="430" y="544" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">S7 CLACTON</text>
+            </g>
+            <g>
+              <polygon id="poly-S4" data-sector="S4" points="268,545 375,535 385,580 400,625 285,625" fill="#dc2626" fill-opacity="0.88" stroke="#fecaca" stroke-width="1.8" class="acc-poly" />
+              <text x="336" y="586" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" pointer-events="none">S4 LONDON</text>
+            </g>
+            <g>
+              <polygon id="poly-S3" data-sector="S3" points="135,545 268,545 285,625 260,715 72,725" fill="#2563eb" fill-opacity="0.86" stroke="#dbeafe" stroke-width="1.8" class="acc-poly" />
+              <text x="195" y="642" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800" pointer-events="none">S3 BERRYHEAD</text>
+            </g>
+            <g>
+              <polygon id="poly-S5" data-sector="S5" points="285,625 400,625 415,685 265,695" fill="#9333ea" fill-opacity="0.86" stroke="#f3e8ff" stroke-width="1.8" class="acc-poly" />
+              <text x="342" y="662" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">S5 WORTHING</text>
+            </g>
+            <g>
+              <polygon id="poly-S6" data-sector="S6" points="385,580 475,585 480,670 415,685 400,625" fill="#db2777" fill-opacity="0.88" stroke="#fce7f3" stroke-width="1.8" class="acc-poly" />
+              <text x="438" y="635" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800" pointer-events="none">S6 DOVER</text>
+            </g>
+
+            <!-- Dynamic Flight Route Overlay -->
+            <g id="routeOverlay"></g>
+          </svg>
+        </div>
+
+        <div class="inspector-box">
+          <div class="inspector-head">
+            <span id="inspectorTitle" class="inspector-title">Active Flight Corridor</span>
+            <span class="mono" style="font-size:11px; color:var(--text-muted);">AM Airband</span>
+          </div>
+          <div id="inspectorBody"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 5. Complete UK Sector & Airport Reference Table -->
+    <section class="panel" aria-label="Complete UK sector and airport frequency directory">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">UK ACC Sectors &amp; Airports Reference Directory</h2>
+          <span class="section-hint">Click any frequency button to copy it for your radio</span>
+        </div>
+        <div class="tab-row" id="directoryTabs">
+          <button type="button" data-tab="ALL" class="tab-btn is-active">All (41)</button>
+          <button type="button" data-tab="SOUTH" class="tab-btn">South Sectors (S1–S8)</button>
+          <button type="button" data-tab="NORTH" class="tab-btn">North Sectors (N1–N9)</button>
+          <button type="button" data-tab="AIRPORTS" class="tab-btn">Airports &amp; Bases (24)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Code / ICAO</th>
+              <th>Sector / Airport Name</th>
+              <th>Region / Sector</th>
+              <th>AM Frequencies &amp; Height Slices</th>
+            </tr>
+          </thead>
+          <tbody id="directoryBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <strong>UK Airband Flight Frequency Lookup:</strong> Static reference allocations for UK ACC en-route sectors (S1–S8, N1–N9) and 24 UK airports/military airbases. Tune a physical airband receiver in <strong>AM mode</strong> and verify current frequencies with official NATS UK AIP guides.
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">Copied!</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. STATIC UK ACC SECTORS (S1-S8 & N1-N9) & 24 UK AIRPORTS/BASES
+      // =======================================================================
+      const SECTORS = {
+        S1: {
+          code: 'S1',
+          label: 'S1 • BRECON',
+          region: 'SOUTH',
+          area: 'Brecon (Wales & W Midlands)',
+          color: '#ea580c',
+          center: [188, 478],
+          bands: {
+            lower: { freq: '129.425', range: '6,500–24,500 ft' },
+            mid: { freq: '133.600', range: '24,500–33,500 ft' },
+            upper: { freq: '134.750', range: '33,500+ ft' }
+          }
+        },
+        S2: {
+          code: 'S2',
+          label: 'S2 • DAVENTRY',
+          region: 'SOUTH',
+          area: 'Daventry (Midlands & Cotswolds)',
+          color: '#0d9488',
+          center: [312, 478],
+          bands: {
+            lower: { freq: '124.925', range: '8,500–24,500 ft' },
+            mid: { freq: '129.375', range: '24,500–33,500 ft' },
+            upper: { freq: '127.875', range: '33,500+ ft' }
+          }
+        },
+        S3: {
+          code: 'S3',
+          label: 'S3 • BERRYHEAD',
+          region: 'SOUTH',
+          area: 'Berryhead (South West)',
+          color: '#2563eb',
+          center: [195, 642],
+          bands: {
+            lower: { freq: '128.825', range: '6,500–24,500 ft' },
+            mid: { freq: '135.580', range: '24,500–33,500 ft' },
+            upper: { freq: '132.950', range: '33,500+ ft' }
+          }
+        },
+        S4: {
+          code: 'S4',
+          label: 'S4 • LONDON',
+          region: 'SOUTH',
+          area: 'London (Thames Valley & TMA)',
+          color: '#dc2626',
+          center: [336, 586],
+          bands: {
+            lower: { freq: '120.525', range: '6,500–19,500 ft' },
+            mid: { freq: '129.075', range: '19,500–28,500 ft' },
+            upper: { freq: '133.175', range: '28,500+ ft' }
+          }
+        },
+        S5: {
+          code: 'S5',
+          label: 'S5 • WORTHING',
+          region: 'SOUTH',
+          area: 'Worthing (South Coast)',
+          color: '#9333ea',
+          center: [342, 662],
+          bands: {
+            lower: { freq: '128.430', range: '6,500–19,500 ft' },
+            mid: { freq: '134.460', range: '19,500–28,500 ft' },
+            upper: { freq: '133.175', range: '28,500+ ft' }
+          }
+        },
+        S6: {
+          code: 'S6',
+          label: 'S6 • DOVER',
+          region: 'SOUTH',
+          area: 'Dover (Kent & Dover Strait)',
+          color: '#db2777',
+          center: [438, 635],
+          bands: {
+            lower: { freq: '127.105', range: '6,500–19,500 ft' },
+            mid: { freq: '132.840', range: '19,500–28,500 ft' },
+            upper: { freq: '134.905', range: '28,500+ ft' }
+          }
+        },
+        S7: {
+          code: 'S7',
+          label: 'S7 • CLACTON',
+          region: 'SOUTH',
+          area: 'Clacton (East Anglia)',
+          color: '#65a30d',
+          center: [430, 544],
+          bands: {
+            lower: { freq: '127.955', range: '6,500–24,500 ft' },
+            mid: { freq: '133.455', range: '24,500–33,500 ft' },
+            upper: { freq: '128.130', range: '33,500+ ft' }
+          }
+        },
+        S8: {
+          code: 'S8',
+          label: 'S8 • NORTHSEA',
+          region: 'SOUTH',
+          area: 'Northsea (Wash & S North Sea)',
+          color: '#0284c7',
+          center: [426, 456],
+          bands: {
+            lower: { freq: '128.130', range: '6,500–28,500 ft' },
+            mid: { freq: '132.605', range: '28,500–33,500 ft' },
+            upper: { freq: '126.780', range: '33,500+ ft' }
+          }
+        },
+        N1: {
+          code: 'N1',
+          label: 'N1 • HEBRIDES',
+          region: 'NORTH',
+          area: 'Hebrides (NW Scotland & Hebrides)',
+          color: '#7c3aed',
+          center: [195, 102],
+          bands: {
+            lower: { freq: '127.275', range: '19,500–28,500 ft' },
+            mid: { freq: '127.275', range: '19,500–28,500 ft' },
+            upper: { freq: '129.225', range: '28,500+ ft' }
+          }
+        },
+        N2: {
+          code: 'N2',
+          label: 'N2 • MORAY',
+          region: 'NORTH',
+          area: 'Moray (NE Scotland & Orkney)',
+          color: '#e11d48',
+          center: [342, 112],
+          bands: {
+            lower: { freq: '124.500', range: '6,500–24,500 ft' },
+            mid: { freq: '133.675', range: '24,500+ ft' },
+            upper: { freq: '133.675', range: '24,500+ ft' }
+          }
+        },
+        N3: {
+          code: 'N3',
+          label: 'N3 • CENTRAL',
+          region: 'NORTH',
+          area: 'Central (W Highlands & Argyll)',
+          color: '#0d9488',
+          center: [184, 210],
+          bands: {
+            lower: { freq: '126.300', range: '6,500–24,500 ft' },
+            mid: { freq: '134.855', range: '24,500+ ft' },
+            upper: { freq: '134.855', range: '24,500+ ft' }
+          }
+        },
+        N4: {
+          code: 'N4',
+          label: 'N4 • MONTROSE',
+          region: 'NORTH',
+          area: 'Montrose (E Central Scotland)',
+          color: '#0284c7',
+          center: [296, 216],
+          bands: {
+            lower: { freq: '126.925', range: '6,500–25,500 ft' },
+            mid: { freq: '135.530', range: '25,500+ ft' },
+            upper: { freq: '135.530', range: '25,500+ ft' }
+          }
+        },
+        N5: {
+          code: 'N5',
+          label: 'N5 • RATHLIN',
+          region: 'NORTH',
+          area: 'Rathlin / Antrim (N Ireland)',
+          color: '#475569',
+          center: [128, 298],
+          bands: {
+            lower: { freq: '123.775', range: '6,500–24,500 ft' },
+            mid: { freq: '133.200', range: '24,500+ ft' },
+            upper: { freq: '133.200', range: '24,500+ ft' }
+          }
+        },
+        N6: {
+          code: 'N6',
+          label: 'N6 • DEANCROSS',
+          region: 'NORTH',
+          area: 'Deancross (Galloway, Talla & Borders)',
+          color: '#d97706',
+          center: [266, 305],
+          bands: {
+            lower: { freq: '129.105', range: '6,500–19,500 ft' },
+            mid: { freq: '134.430', range: '19,500–28,500 ft' },
+            upper: { freq: '135.850', range: '28,500+ ft' }
+          }
+        },
+        N7: {
+          code: 'N7',
+          label: 'N7 • TYNE',
+          region: 'NORTH',
+          area: 'Tyne (Northumberland & North Sea)',
+          color: '#4f46e5',
+          center: [396, 242],
+          bands: {
+            lower: { freq: '128.160', range: '14,500–24,500 ft' },
+            mid: { freq: '135.710', range: '24,500+ ft' },
+            upper: { freq: '135.710', range: '24,500+ ft' }
+          }
+        },
+        N8: {
+          code: 'N8',
+          label: 'N8 • HUMBER',
+          region: 'NORTH',
+          area: 'Humber (Yorkshire & Humber)',
+          color: '#059669',
+          center: [398, 352],
+          bands: {
+            lower: { freq: '126.780', range: '6,500–24,500 ft' },
+            mid: { freq: '133.800', range: '24,500–33,500 ft' },
+            upper: { freq: '129.130', range: '33,500+ ft' }
+          }
+        },
+        N9: {
+          code: 'N9',
+          label: 'N9 • LAKES',
+          region: 'NORTH',
+          area: 'Lakes (Cumbria, IoM & Pennines)',
+          color: '#6d28d9',
+          center: [272, 380],
+          bands: {
+            lower: { freq: '128.055', range: '6,500–19,500 ft' },
+            mid: { freq: '135.585', range: '19,500–33,500 ft' },
+            upper: { freq: '132.860', range: '33,500+ ft' }
+          }
+        }
+      };
+
+      // All 24 requested UK airports/bases + Overflight / Atlantic Entry
+      const AIRPORTS = [
+        { id: 'EGLL', iata: 'LHR', name: 'EGLL Heathrow', twr: '118.500 / 118.705', app: '119.725 / 134.975', sector: 'S4', coords: [338, 588] },
+        { id: 'EGKK', iata: 'LGW', name: 'EGKK Gatwick', twr: '124.225', app: '126.825', sector: 'S5', coords: [358, 622] },
+        { id: 'EGSS', iata: 'STN', name: 'EGSS Stansted', twr: '123.805', app: '120.625', sector: 'S7', coords: [388, 552] },
+        { id: 'EGGW', iata: 'LTN', name: 'EGGW Luton', twr: '132.550', app: '129.550', sector: 'S4', coords: [352, 545] },
+        { id: 'EGGD', iata: 'BRS', name: 'EGGD Bristol', twr: '133.850', app: '125.650', sector: 'S3', coords: [215, 558] },
+        { id: 'EGFF', iata: 'CWL', name: 'EGFF Cardiff', twr: '133.100', app: '119.155', sector: 'S1', coords: [188, 534] },
+        { id: 'EGBB', iata: 'BHX', name: 'EGBB Birmingham', twr: '118.305', app: '123.980', sector: 'S2', coords: [282, 472] },
+        { id: 'EGHI', iata: 'SOU', name: 'EGHI Southampton', twr: '118.205', app: '120.225', sector: 'S5', coords: [298, 634] },
+        { id: 'EGVN', iata: 'BZZ', name: 'EGVN RAF Brize Norton', twr: '123.725', app: '127.250 (LARS 124.275)', sector: 'S2', coords: [272, 535] },
+        { id: 'EGDY', iata: 'YEO', name: 'EGDY RNAS Yeovilton', twr: '120.800', app: '127.350', sector: 'S3', coords: [222, 608] },
+        { id: 'EGTE', iata: 'EXT', name: 'EGTE Exeter', twr: '119.805', app: '128.980', sector: 'S3', coords: [176, 636] },
+        { id: 'EGBJ', iata: 'GLO', name: 'EGBJ Gloucestershire', twr: '122.905', app: '128.555', sector: 'S1', coords: [242, 514] },
+        { id: 'EGCC', iata: 'MAN', name: 'EGCC Manchester', twr: '118.625', app: '121.350 / 118.575', sector: 'N9', coords: [282, 392] },
+        { id: 'EGGP', iata: 'LPL', name: 'EGGP Liverpool', twr: '126.350', app: '119.855', sector: 'N9', coords: [252, 394] },
+        { id: 'EGNM', iata: 'LBA', name: 'EGNM Leeds Bradford', twr: '120.305', app: '134.580', sector: 'N8', coords: [326, 368] },
+        { id: 'EGNT', iata: 'NCL', name: 'EGNT Newcastle', twr: '119.705', app: '124.380', sector: 'N7', coords: [338, 294] },
+        { id: 'EGPH', iata: 'EDI', name: 'EGPH Edinburgh', twr: '118.705', app: '121.205', sector: 'N6', coords: [272, 246] },
+        { id: 'EGPF', iata: 'GLA', name: 'EGPF Glasgow', twr: '118.805', app: '119.100', sector: 'N3', coords: [222, 248] },
+        { id: 'EGPD', iata: 'ABZ', name: 'EGPD Aberdeen', twr: '118.105', app: '119.055', sector: 'N2', coords: [336, 168] },
+        { id: 'EGAA', iata: 'BFS', name: 'EGAA Belfast Aldergrove', twr: '118.300', app: '133.125', sector: 'N5', coords: [122, 314] },
+        { id: 'EGQS', iata: 'LMO', name: 'EGQS RAF Lossiemouth', twr: '118.900', app: '119.575', sector: 'N2', coords: [294, 134] },
+        { id: 'EGXC', iata: 'QCY', name: 'EGXC RAF Coningsby', twr: '124.675', app: '119.200', sector: 'S8', coords: [388, 434] },
+        { id: 'EGOV', iata: 'VLY', name: 'EGOV RAF Valley', twr: '122.100', app: '125.225', sector: 'N9', coords: [188, 396] },
+        { id: 'EGPK', iata: 'PIK', name: 'EGPK Prestwick', twr: '118.150', app: '120.550 / 129.450', sector: 'N6', coords: [212, 272] },
+        { id: 'OVF_ATL', iata: 'ATL', name: 'Overflight / Atlantic Entry', twr: '121.500 (Guard)', app: '129.425 (S1 Brecon)', sector: 'S1', coords: [82, 475], isOverflight: true }
+      ];
+
+      const AIRLINE_MAP = {
+        BAW: 'British Airways',
+        EZY: 'easyJet UK',
+        EJU: 'easyJet Europe',
+        RYR: 'Ryanair',
+        RUK: 'Ryanair UK',
+        VIR: 'Virgin Atlantic',
+        TOM: 'TUI Airways',
+        LOG: 'Loganair',
+        EXS: 'Jet2.com',
+        EIN: 'Aer Lingus',
+        KLM: 'KLM Royal Dutch Airlines',
+        AFR: 'Air France',
+        DLH: 'Lufthansa',
+        UAL: 'United Airlines',
+        AAL: 'American Airlines',
+        DAL: 'Delta Air Lines'
+      };
+
+      const PRESETS = [
+        {
+          id: 'ezy604',
+          callsign: 'EZY604',
+          title: 'EZY604 • Bristol–Edinburgh',
+          sub: 'S3 Berryhead → S1 Brecon → N9 Lakes → N6 Deancross',
+          origin: 'EGGD',
+          dest: 'EGPH',
+          phase: 'cruise',
+          altitude: 'mid',
+          corridor: ['S3', 'S1', 'N9', 'N6']
+        },
+        {
+          id: 'baw1482',
+          callsign: 'BAW1482',
+          title: 'BAW1482 • Heathrow–Glasgow',
+          sub: 'S4 London → S2 Daventry → N9 Lakes → N6 → N3 Central',
+          origin: 'EGLL',
+          dest: 'EGPF',
+          phase: 'cruise',
+          altitude: 'upper',
+          corridor: ['S4', 'S2', 'N9', 'N6', 'N3']
+        },
+        {
+          id: 'ryr2416',
+          callsign: 'RYR2416',
+          title: 'RYR2416 • Stansted–Belfast',
+          sub: 'S7 Clacton → S2 Daventry → N9 Lakes → N5 Rathlin',
+          origin: 'EGSS',
+          dest: 'EGAA',
+          phase: 'cruise',
+          altitude: 'mid',
+          corridor: ['S7', 'S2', 'N9', 'N5']
+        },
+        {
+          id: 'vir3',
+          callsign: 'VIR3',
+          title: 'VIR3 • Heathrow–Atlantic Overflight via S1 Brecon',
+          sub: 'S4 London → S1 Brecon → Westbound Atlantic Exit',
+          origin: 'EGLL',
+          dest: 'OVF_ATL',
+          phase: 'cruise',
+          altitude: 'lower',
+          corridor: ['S4', 'S1']
+        },
+        {
+          id: 'log42p',
+          callsign: 'LOG42P',
+          title: 'LOG42P • Aberdeen–Manchester',
+          sub: 'N2 Moray → N4 Montrose → N6 Deancross → N9 Lakes',
+          origin: 'EGPD',
+          dest: 'EGCC',
+          phase: 'arr_approach',
+          altitude: 'low_tower',
+          corridor: ['N2', 'N4', 'N6', 'N9']
+        },
+        {
+          id: 'ezy8312',
+          callsign: 'EZY8312',
+          title: 'EZY8312 • Gatwick–Exeter',
+          sub: 'S5 Worthing → S3 Berryhead South West Corridor',
+          origin: 'EGKK',
+          dest: 'EGTE',
+          phase: 'dep_approach',
+          altitude: 'low_tower',
+          corridor: ['S5', 'S3']
+        }
+      ];
+
+      // =======================================================================
+      // 2. APPLICATION STATE
+      // =======================================================================
+      const state = {
+        callsign: 'EZY604',
+        origin: 'EGGD',
+        dest: 'EGPH',
+        phase: 'cruise',
+        altitude: 'mid',
+        explicitCorridor: ['S3', 'S1', 'N9', 'N6'],
+        selectedStepIndex: null,
+        inspectedSector: null,
+        directoryTab: 'ALL',
+        filterQuery: ''
+      };
+
+      // =======================================================================
+      // 3. DOM CACHE
+      // =======================================================================
+      const el = {
+        presetGrid: document.getElementById('presetGrid'),
+        callsignInput: document.getElementById('callsignInput'),
+        airlineHint: document.getElementById('airlineHint'),
+        originSelect: document.getElementById('originSelect'),
+        destSelect: document.getElementById('destSelect'),
+        quickFilterInput: document.getElementById('quickFilterInput'),
+        phaseSelect: document.getElementById('phaseSelect'),
+        altitudeSelect: document.getElementById('altitudeSelect'),
+        routeBadge: document.getElementById('routeBadge'),
+        primaryFreqDigits: document.getElementById('primaryFreqDigits'),
+        primaryUnitTitle: document.getElementById('primaryUnitTitle'),
+        primaryDesc: document.getElementById('primaryDesc'),
+        copyPrimaryBtn: document.getElementById('copyPrimaryBtn'),
+        alternateChips: document.getElementById('alternateChips'),
+        handoverList: document.getElementById('handoverList'),
+        stepCountPill: document.getElementById('stepCountPill'),
+        routeOverlay: document.getElementById('routeOverlay'),
+        inspectorTitle: document.getElementById('inspectorTitle'),
+        inspectorBody: document.getElementById('inspectorBody'),
+        clearInspectBtn: document.getElementById('clearInspectBtn'),
+        directoryBody: document.getElementById('directoryBody'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      // =======================================================================
+      // 4. INITIALIZATION & EVENTS
+      // =======================================================================
+      function init() {
+        populateAirportSelects();
+        renderPresets();
+        bindEvents();
+        syncInputs();
+        updateAll();
+      }
+
+      function populateAirportSelects() {
+        AIRPORTS.forEach((ap) => {
+          const opt1 = document.createElement('option');
+          opt1.value = ap.id;
+          opt1.textContent = ap.name;
+          el.originSelect.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = ap.id;
+          opt2.textContent = ap.name;
+          el.destSelect.appendChild(opt2);
+        });
+      }
+
+      function renderPresets() {
+        el.presetGrid.innerHTML = '';
+        PRESETS.forEach((preset) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'preset-card';
+          btn.innerHTML = `
+            <div class="preset-top">
+              <span>${escapeHtml(preset.title)}</span>
+              <span class="preset-pill">Load</span>
+            </div>
+            <div class="preset-sub">${escapeHtml(preset.sub)}</div>
+          `;
+          btn.addEventListener('click', () => {
+            state.callsign = preset.callsign;
+            state.origin = preset.origin;
+            state.dest = preset.dest;
+            state.phase = preset.phase;
+            state.altitude = preset.altitude;
+            state.explicitCorridor = preset.corridor.slice();
+            state.selectedStepIndex = null;
+            state.inspectedSector = null;
+            syncInputs();
+            updateAll();
+            showToast('Loaded preset ' + preset.callsign);
+          });
+          el.presetGrid.appendChild(btn);
+        });
+      }
+
+      function syncInputs() {
+        el.callsignInput.value = state.callsign;
+        el.originSelect.value = state.origin;
+        el.destSelect.value = state.dest;
+        el.phaseSelect.value = state.phase;
+        el.altitudeSelect.value = state.altitude;
+        updateAirlineNote();
+      }
+
+      function bindEvents() {
+        el.callsignInput.addEventListener('input', (e) => {
+          state.callsign = e.target.value.toUpperCase().trim();
+          updateAirlineNote();
+          updateRouteBadge();
+        });
+
+        el.originSelect.addEventListener('change', (e) => {
+          state.origin = e.target.value;
+          state.explicitCorridor = null;
+          state.selectedStepIndex = null;
+          updateAll();
+        });
+
+        el.destSelect.addEventListener('change', (e) => {
+          state.dest = e.target.value;
+          state.explicitCorridor = null;
+          state.selectedStepIndex = null;
+          updateAll();
+        });
+
+        el.phaseSelect.addEventListener('change', (e) => {
+          state.phase = e.target.value;
+          if ((state.phase === 'dep_tower' || state.phase === 'dep_approach' || state.phase === 'arr_approach' || state.phase === 'arr_tower') && state.altitude !== 'low_tower') {
+            state.altitude = 'low_tower';
+            el.altitudeSelect.value = 'low_tower';
+          } else if (state.phase === 'cruise' && state.altitude === 'low_tower') {
+            state.altitude = 'lower';
+            el.altitudeSelect.value = 'lower';
+          }
+          state.selectedStepIndex = null;
+          updateAll();
+        });
+
+        el.altitudeSelect.addEventListener('change', (e) => {
+          state.altitude = e.target.value;
+          state.selectedStepIndex = null;
+          updateAll();
+        });
+
+        el.quickFilterInput.addEventListener('input', (e) => {
+          const val = e.target.value.trim();
+          state.filterQuery = val.toLowerCase();
+          handleQuickJump(val);
+          renderDirectory();
+        });
+
+        el.copyPrimaryBtn.addEventListener('click', () => {
+          const cleanFreq = el.primaryFreqDigits.textContent.replace('MHz AM', '').trim();
+          copyText(cleanFreq, 'Copied ' + cleanFreq + ' MHz (AM)');
+        });
+
+        document.querySelectorAll('.acc-poly').forEach((poly) => {
+          poly.addEventListener('click', () => {
+            const code = poly.getAttribute('data-sector');
+            state.inspectedSector = state.inspectedSector === code ? null : code;
+            renderMap(computeCorridor());
+          });
+        });
+
+        el.clearInspectBtn.addEventListener('click', () => {
+          state.inspectedSector = null;
+          renderMap(computeCorridor());
+        });
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.directoryTab = btn.getAttribute('data-tab');
+            document.querySelectorAll('.tab-btn').forEach((b) => {
+              b.classList.toggle('is-active', b.getAttribute('data-tab') === state.directoryTab);
+            });
+            renderDirectory();
+          });
+        });
+
+        el.exportCsvBtn.addEventListener('click', exportCsv);
+
+        el.resetBtn.addEventListener('click', () => {
+          const first = PRESETS[0];
+          state.callsign = first.callsign;
+          state.origin = first.origin;
+          state.dest = first.dest;
+          state.phase = first.phase;
+          state.altitude = first.altitude;
+          state.explicitCorridor = first.corridor.slice();
+          state.selectedStepIndex = null;
+          state.inspectedSector = null;
+          state.filterQuery = '';
+          el.quickFilterInput.value = '';
+          syncInputs();
+          updateAll();
+          showToast('Reset to EZY604 Bristol–Edinburgh');
+        });
+      }
+
+      function handleQuickJump(raw) {
+        if (!raw || raw.length < 2) return;
+        const q = raw.toUpperCase();
+
+        const ap = AIRPORTS.find(
+          (a) => a.id === q || a.iata === q || a.name.toUpperCase().includes(q)
+        );
+        if (ap) {
+          state.origin = ap.id;
+          el.originSelect.value = ap.id;
+          state.explicitCorridor = null;
+          state.selectedStepIndex = null;
+          updateAll();
+          return;
+        }
+
+        const secKey = Object.keys(SECTORS).find(
+          (k) => k === q || SECTORS[k].area.toUpperCase().includes(q)
+        );
+        if (secKey) {
+          state.inspectedSector = secKey;
+          renderMap(computeCorridor());
+        }
+      }
+
+      function updateAirlineNote() {
+        const p3 = state.callsign.slice(0, 3);
+        const p2 = state.callsign.slice(0, 2);
+        const airline = AIRLINE_MAP[p3] || AIRLINE_MAP[p2];
+        if (airline) {
+          el.airlineHint.textContent = airline + ' • Civil Airband (AM)';
+        } else if (state.callsign) {
+          el.airlineHint.textContent = 'Callsign: ' + state.callsign + ' • UK Airspace';
+        } else {
+          el.airlineHint.textContent = '';
+        }
+      }
+
+      function updateRouteBadge() {
+        const orig = getAirport(state.origin);
+        const dest = getAirport(state.dest);
+        const cs = state.callsign || 'UK FLIGHT';
+        el.routeBadge.textContent = cs + ' • ' + orig.iata + ' → ' + dest.iata;
+      }
+
+      // =======================================================================
+      // 5. CORRIDOR & HANDOVER CALCULATION
+      // =======================================================================
+      function getAirport(id) {
+        return AIRPORTS.find((a) => a.id === id) || AIRPORTS[0];
+      }
+
+      function computeCorridor() {
+        const orig = getAirport(state.origin);
+        const dest = getAirport(state.dest);
+        let codes = [];
+
+        if (state.explicitCorridor && state.explicitCorridor.length > 0) {
+          codes = state.explicitCorridor.slice();
+        } else {
+          const [x1, y1] = orig.coords;
+          const [x2, y2] = dest.coords;
+          codes.push(orig.sector);
+          const steps = 14;
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const px = x1 + (x2 - x1) * t;
+            const py = y1 + (y2 - y1) * t;
+            const nearest = findNearestSector(px, py);
+            if (nearest && codes[codes.length - 1] !== nearest) {
+              codes.push(nearest);
+            }
+          }
+          if (codes[codes.length - 1] !== dest.sector) {
+            codes.push(dest.sector);
+          }
+        }
+
+        return { orig, dest, codes };
+      }
+
+      function findNearestSector(x, y) {
+        let best = null;
+        let minD = Infinity;
+        Object.keys(SECTORS).forEach((code) => {
+          const s = SECTORS[code];
+          const dx = s.center[0] - x;
+          const dy = s.center[1] - y;
+          const d = dx * dx + dy * dy;
+          if (d < minD) {
+            minD = d;
+            best = code;
+          }
+        });
+        return best;
+      }
+
+      function buildHandoverSteps(corridor) {
+        const { orig, dest, codes } = corridor;
+        const bandKey = ['lower', 'mid', 'upper'].includes(state.altitude) ? state.altitude : 'lower';
+        const steps = [];
+
+        if (!orig.isOverflight) {
+          steps.push({
+            stage: 'Departure Ground / Tower',
+            unit: orig.name + ' — Tower (TWR)',
+            freq: orig.twr,
+            desc: 'Ground movement, takeoff clearance & initial climb (<6,500 ft)',
+            sector: orig.sector,
+            phaseKey: 'dep_tower',
+            chips: ['TWR: ' + orig.twr + ' MHz AM', 'APP: ' + orig.app + ' MHz AM']
+          });
+
+          steps.push({
+            stage: 'Departure Climb / Approach',
+            unit: orig.name + ' — Approach / Radar (APP)',
+            freq: orig.app,
+            desc: 'Climb-out radar vectoring (<6,500 ft) prior to ACC handover',
+            sector: orig.sector,
+            phaseKey: 'dep_approach',
+            chips: ['APP: ' + orig.app + ' MHz AM', 'TWR: ' + orig.twr + ' MHz AM']
+          });
+        }
+
+        codes.forEach((code, idx) => {
+          const sec = SECTORS[code];
+          if (!sec) return;
+          const band = sec.bands[bandKey];
+          steps.push({
+            stage: 'En-Route Sector ' + (idx + 1),
+            unit: sec.label + ' — ' + sec.area,
+            freq: band.freq,
+            desc: 'Height slice: ' + band.range + ' • En-Route ACC (AM)',
+            sector: sec.code,
+            phaseKey: 'cruise',
+            chips: [
+              'Low/Mid: ' + sec.bands.lower.freq + ' (' + sec.bands.lower.range + ')',
+              'Mid/High: ' + sec.bands.mid.freq + ' (' + sec.bands.mid.range + ')',
+              'Upper: ' + sec.bands.upper.freq + ' (' + sec.bands.upper.range + ')'
+            ]
+          });
+        });
+
+        if (!dest.isOverflight && dest.id !== orig.id) {
+          steps.push({
+            stage: 'Arrival Descent / Approach',
+            unit: dest.name + ' — Approach / Radar (APP)',
+            freq: dest.app,
+            desc: 'Descent below 6,500 ft, STAR & final approach radar vectoring',
+            sector: dest.sector,
+            phaseKey: 'arr_approach',
+            chips: ['APP: ' + dest.app + ' MHz AM', 'TWR: ' + dest.twr + ' MHz AM']
+          });
+
+          steps.push({
+            stage: 'Landing Tower',
+            unit: dest.name + ' — Tower (TWR)',
+            freq: dest.twr,
+            desc: 'Final landing clearance & runway vacate (<6,500 ft)',
+            sector: dest.sector,
+            phaseKey: 'arr_tower',
+            chips: ['TWR: ' + dest.twr + ' MHz AM', 'APP: ' + dest.app + ' MHz AM']
+          });
+        }
+
+        return steps;
+      }
+
+      function pickActiveStepIndex(steps) {
+        if (state.selectedStepIndex !== null && steps[state.selectedStepIndex]) {
+          return state.selectedStepIndex;
+        }
+
+        if (state.phase === 'dep_tower') {
+          const idx = steps.findIndex((s) => s.phaseKey === 'dep_tower');
+          if (idx !== -1) return idx;
+        }
+        if (state.phase === 'dep_approach') {
+          const idx = steps.findIndex((s) => s.phaseKey === 'dep_approach');
+          if (idx !== -1) return idx;
+        }
+        if (state.phase === 'arr_approach') {
+          const idx = steps.findIndex((s) => s.phaseKey === 'arr_approach');
+          if (idx !== -1) return idx;
+        }
+        if (state.phase === 'arr_tower') {
+          const idx = steps.findIndex((s) => s.phaseKey === 'arr_tower');
+          if (idx !== -1) return idx;
+        }
+
+        const enroute = steps
+          .map((s, i) => (s.phaseKey === 'cruise' ? i : -1))
+          .filter((i) => i !== -1);
+        if (enroute.length > 0) {
+          return enroute[Math.floor(enroute.length / 2)];
+        }
+        return 0;
+      }
+
+      // =======================================================================
+      // 6. UI RENDERING
+      // =======================================================================
+      function updateAll() {
+        updateRouteBadge();
+        const corridor = computeCorridor();
+        const steps = buildHandoverSteps(corridor);
+        const activeIdx = pickActiveStepIndex(steps);
+
+        renderPrimaryCard(steps[activeIdx]);
+        renderHandoverList(steps, activeIdx);
+        renderMap(corridor);
+        renderDirectory();
+      }
+
+      function renderPrimaryCard(step) {
+        if (!step) return;
+        const primarySingle = step.freq.split('/')[0].trim();
+        el.primaryFreqDigits.textContent = primarySingle + ' MHz AM';
+        el.primaryUnitTitle.textContent = step.unit;
+        el.primaryDesc.textContent = step.desc;
+
+        el.alternateChips.innerHTML = '';
+        const uniqueChips = step.chips.filter((c, i, arr) => arr.indexOf(c) === i);
+        uniqueChips.forEach((label) => {
+          const match = label.match(/(\d{3}\.\d{3})/);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'freq-chip';
+          btn.textContent = label;
+          if (match) {
+            btn.addEventListener('click', () => copyText(match[1], 'Copied ' + match[1] + ' MHz'));
+          }
+          el.alternateChips.appendChild(btn);
+        });
+      }
+
+      function renderHandoverList(steps, activeIdx) {
+        el.stepCountPill.textContent = steps.length + (steps.length === 1 ? ' channel' : ' channels');
+        el.handoverList.innerHTML = '';
+
+        steps.forEach((step, idx) => {
+          const isCurrent = idx === activeIdx;
+          const sec = SECTORS[step.sector];
+          const dotColor = sec ? sec.color : '#fbbf24';
+
+          const card = document.createElement('div');
+          card.className = 'step-card' + (isCurrent ? ' is-active' : '');
+          card.innerHTML = `
+            <div class="step-left">
+              <span class="sector-dot" style="background-color:${dotColor};"></span>
+              <div>
+                <div class="step-stage">
+                  ${escapeHtml(step.stage)}
+                  ${isCurrent ? '<span class="active-pill">Active</span>' : ''}
+                </div>
+                <div class="step-title">${escapeHtml(step.unit)}</div>
+                <div class="step-detail">${escapeHtml(step.desc)}</div>
+              </div>
+            </div>
+            <div class="step-freq-box">${escapeHtml(step.freq)} MHz AM</div>
+          `;
+          card.addEventListener('click', () => {
+            state.selectedStepIndex = idx;
+            updateAll();
+          });
+          el.handoverList.appendChild(card);
+        });
+      }
+
+      function renderMap(corridor) {
+        const { orig, dest, codes } = corridor;
+        const activeSet = new Set(codes);
+
+        document.querySelectorAll('.acc-poly').forEach((poly) => {
+          const code = poly.getAttribute('data-sector');
+          const highlight = state.inspectedSector
+            ? code === state.inspectedSector
+            : activeSet.has(code);
+          poly.classList.toggle('is-active', highlight);
+          poly.classList.toggle('is-muted', !highlight);
+        });
+
+        // Draw flight path & pins
+        el.routeOverlay.innerHTML = '';
+        const points = [orig.coords]
+          .concat(codes.map((c) => SECTORS[c].center))
+          .concat([dest.coords]);
+
+        const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        polyline.setAttribute('points', points.map((p) => p[0] + ',' + p[1]).join(' '));
+        polyline.setAttribute('fill', 'none');
+        polyline.setAttribute('stroke', '#facc15');
+        polyline.setAttribute('stroke-width', '3.5');
+        polyline.setAttribute('stroke-linecap', 'round');
+        polyline.setAttribute('stroke-linejoin', 'round');
+        polyline.setAttribute('class', 'flight-line');
+        polyline.setAttribute('pointer-events', 'none');
+        el.routeOverlay.appendChild(polyline);
+
+        drawPin(orig.coords[0], orig.coords[1], orig.iata, '#10b981');
+        if (dest.id !== orig.id) {
+          drawPin(dest.coords[0], dest.coords[1], dest.iata, '#f43f5e');
+        }
+
+        // Inspector details
+        if (state.inspectedSector && SECTORS[state.inspectedSector]) {
+          const sec = SECTORS[state.inspectedSector];
+          el.clearInspectBtn.style.display = 'inline-flex';
+          el.inspectorTitle.textContent = sec.label + ' — ' + sec.area;
+          el.inspectorBody.innerHTML = `
+            <div class="band-row">
+              <span>Low / Mid (${escapeHtml(sec.bands.lower.range)})</span>
+              <strong class="mono" style="color:var(--accent-amber);">${escapeHtml(sec.bands.lower.freq)} MHz AM</strong>
+            </div>
+            <div class="band-row">
+              <span>Mid / High (${escapeHtml(sec.bands.mid.range)})</span>
+              <strong class="mono" style="color:var(--accent-amber);">${escapeHtml(sec.bands.mid.freq)} MHz AM</strong>
+            </div>
+            <div class="band-row">
+              <span>Upper (${escapeHtml(sec.bands.upper.range)})</span>
+              <strong class="mono" style="color:var(--accent-amber);">${escapeHtml(sec.bands.upper.freq)} MHz AM</strong>
+            </div>
+          `;
+        } else {
+          el.clearInspectBtn.style.display = 'none';
+          el.inspectorTitle.textContent = 'Corridor Sectors: ' + codes.join(' → ');
+          el.inspectorBody.innerHTML = `
+            <p style="margin:0; color:var(--text-muted);">
+              Route from <strong style="color:#fff;">${escapeHtml(orig.name)}</strong> to <strong style="color:#fff;">${escapeHtml(dest.name)}</strong>. Tap any sector polygon on the map to view all height bands.
+            </p>
+          `;
+        }
+      }
+
+      function drawPin(x, y, code, color) {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('pointer-events', 'none');
+
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', x);
+        c.setAttribute('cy', y);
+        c.setAttribute('r', '6.5');
+        c.setAttribute('fill', color);
+        c.setAttribute('stroke', '#080c14');
+        c.setAttribute('stroke-width', '2');
+
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', x - 18);
+        rect.setAttribute('y', y - 23);
+        rect.setAttribute('width', '36');
+        rect.setAttribute('height', '14');
+        rect.setAttribute('rx', '4');
+        rect.setAttribute('fill', '#080c14');
+        rect.setAttribute('stroke', color);
+        rect.setAttribute('stroke-width', '1.4');
+
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', x);
+        txt.setAttribute('y', y - 13);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('fill', '#ffffff');
+        txt.setAttribute('font-size', '9');
+        txt.setAttribute('font-weight', '800');
+        txt.textContent = code;
+
+        g.appendChild(c);
+        g.appendChild(rect);
+        g.appendChild(txt);
+        el.routeOverlay.appendChild(g);
+      }
+
+      function renderDirectory() {
+        el.directoryBody.innerHTML = '';
+        const q = state.filterQuery;
+        const rows = [];
+
+        if (state.directoryTab === 'ALL' || state.directoryTab === 'SOUTH' || state.directoryTab === 'NORTH') {
+          Object.keys(SECTORS).forEach((key) => {
+            const s = SECTORS[key];
+            if (state.directoryTab === 'SOUTH' && s.region !== 'SOUTH') return;
+            if (state.directoryTab === 'NORTH' && s.region !== 'NORTH') return;
+
+            const rawChips = [
+              { text: s.bands.lower.freq + ' MHz (' + s.bands.lower.range + ')', freq: s.bands.lower.freq },
+              { text: s.bands.mid.freq + ' MHz (' + s.bands.mid.range + ')', freq: s.bands.mid.freq },
+              { text: s.bands.upper.freq + ' MHz (' + s.bands.upper.range + ')', freq: s.bands.upper.freq }
+            ];
+            const chips = rawChips.filter((item, i, arr) => arr.findIndex((x) => x.text === item.text) === i);
+
+            rows.push({
+              code: s.code,
+              name: s.area,
+              sub: s.region === 'SOUTH' ? 'South ACC (AM)' : 'North ACC (AM)',
+              color: s.color,
+              chips
+            });
+          });
+        }
+
+        if (state.directoryTab === 'ALL' || state.directoryTab === 'AIRPORTS') {
+          AIRPORTS.filter((a) => !a.isOverflight).forEach((ap) => {
+            const chips = [];
+            ap.twr.split('/').forEach((f) => {
+              const clean = f.trim().split(' ')[0];
+              chips.push({ text: 'TWR ' + f.trim() + ' MHz', freq: clean });
+            });
+            ap.app.split('/').forEach((f) => {
+              const clean = f.trim().split(' ')[0];
+              chips.push({ text: 'APP ' + f.trim() + ' MHz', freq: clean });
+            });
+
+            rows.push({
+              code: ap.id,
+              name: ap.name,
+              sub: 'Sector ' + ap.sector,
+              color: SECTORS[ap.sector] ? SECTORS[ap.sector].color : '#334155',
+              chips
+            });
+          });
+        }
+
+        const filtered = rows.filter((r) => {
+          if (!q) return true;
+          const text = (r.code + ' ' + r.name + ' ' + r.sub + ' ' + r.chips.map((c) => c.text).join(' ')).toLowerCase();
+          return text.includes(q);
+        });
+
+        if (filtered.length === 0) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = '<td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">No matching UK sectors or airports found.</td>';
+          el.directoryBody.appendChild(tr);
+          return;
+        }
+
+        filtered.forEach((r) => {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td');
+          td1.innerHTML = `<span class="code-badge" style="background-color:${r.color};">${escapeHtml(r.code)}</span>`;
+
+          const td2 = document.createElement('td');
+          td2.style.fontWeight = '700';
+          td2.textContent = r.name;
+
+          const td3 = document.createElement('td');
+          td3.style.color = 'var(--text-muted)';
+          td3.style.fontSize = '12px';
+          td3.textContent = r.sub;
+
+          const td4 = document.createElement('td');
+          const wrap = document.createElement('div');
+          wrap.className = 'chip-row';
+          r.chips.forEach((chip) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'freq-chip';
+            btn.textContent = chip.text;
+            btn.addEventListener('click', () => copyText(chip.freq, 'Copied ' + chip.freq + ' MHz'));
+            wrap.appendChild(btn);
+          });
+          td4.appendChild(wrap);
+
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          tr.appendChild(td3);
+          tr.appendChild(td4);
+          el.directoryBody.appendChild(tr);
+        });
+      }
+
+      // =======================================================================
+      // 7. CSV SCAN LIST EXPORT & UTILITIES
+      // =======================================================================
+      function exportCsv() {
+        const corridor = computeCorridor();
+        const steps = buildHandoverSteps(corridor);
+        const tag = (state.callsign || 'UK_FLIGHT').replace(/[^A-Z0-9_-]/gi, '');
+
+        const lines = ['Channel Name,Frequency MHz,Mode AM,Notes'];
+        steps.forEach((step, idx) => {
+          const cleanFreq = step.freq.split('/')[0].trim();
+          const chName = (tag + '_' + (idx + 1) + '_' + step.sector).slice(0, 16);
+          const notes = (step.unit + ' - ' + step.desc).replace(/"/g, '""');
+          lines.push(`"${chName}",${cleanFreq},AM,"${notes}"`);
+        });
+
+        const csvBlob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(csvBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = tag + '_UK_Airband_ScanList.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded ' + tag + '_UK_Airband_ScanList.csv');
+      }
+
+      function copyText(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(msg || 'Copied ' + text);
+        } catch (err) {
+          showToast('Copy failed');
+        }
+        document.body.removeChild(ta);
+      }
+
+      let toastTimer = null;
+      function showToast(text) {
+        el.toast.textContent = text;
+        el.toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('is-visible');
+        }, 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
