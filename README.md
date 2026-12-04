@@ -15,3 +15,5 @@ Strictly Receive-Only (DO NOT TRANSMIT): This tool is provided strictly for pass
 
 UK Wireless Telegraphy Act 2006 & Ofcom Rules: Under Section 48 of the UK Wireless Telegraphy Act 2006, it is illegal to listen to private radio transmissions unless authorised, or to pass on or act upon any information heard on airband radio. Always follow the radio licensing and scanning laws of your country.
 Not for Navigation & AM Mode Notice: Frequencies listed in this app are static reference allocations and must never be used for real-world flight navigation. Always verify operational frequencies against official NATS UK AIP charts, and ensure physical airband receivers are set to AM (Amplitude Modulation) mode.
+
+Copyright © 2026 [Toblorone 16]. All rights reserved. Do not copy, modify, or redistribute without permission.
