@@ -3,10 +3,10 @@ Global & UK Airband Flight Frequency Lookup
 welcome to the Global & UK Airband Flight Frequency Lookup! This is a standalone web application built for aviation enthusiasts and plane spotters to track live aircraft and find matching VHF airband radio frequencies in real time.
 How to Use
 
-Live Flight Tracking: Enter any commercial, military, police, or helicopter callsign, registration, or 6-character Mode-S hex ID to locate the aircraft on the map and automatically match its altitude and position to active Tower, Approach, and En-Route AM frequencies.
+Live Flight Tracking: Enter any commercial, military, police, or helicopter callsign, registration, or 6-character Mode-S hex ID to locate the aircraft on the map and automatically match its altitude and position to active Tower, Approach, and En-Route AM frequencies. For live targets, the handover list estimates distance and time to the next distinct frequency using ADS-B groundspeed and reference handover ranges; estimates are indicative only and are not for navigation or operational use.
 Route-Less & Military Mode (N/A): Flights without a filed origin or destination airport are tracked automatically using live GPS coordinates, altitude, and heading vectors.
 
-Interactive UK ACC Sector Map: View live flight paths and sector boundaries across Swanwick (S1–S8) and Prestwick (N1–N9) airspace, or tap any sector to inspect its vertical frequency slices.
+Interactive UK ACC Sector Map: View live flight paths and sector boundaries across Swanwick (S1–S8) and Prestwick (N1–N9) airspace, use the bottom-right zoom/reset controls, or tap any sector to inspect its vertical frequency slices.
 
 My Location & Overhead Radar: Enable location access (or enter a town/ICAO code manually) to pin your position on the map with 25 NM and 120 NM VHF reception rings, scan live overhead aircraft within 35 NM, and check line-of-sight reception to nearby airfields.
 

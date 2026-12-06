@@ -835,6 +835,12 @@
               </p>
             </div>
           </div>
+          <div id="handoverCountdown" class="hidden mt-3 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3">
+            <div class="text-[10px] font-mono-tech uppercase tracking-wider text-sky-300">Next Frequency Estimate</div>
+            <div id="handoverCountdownTarget" class="text-xs font-semibold text-slate-100 mt-1"></div>
+            <div id="handoverCountdownDetail" class="text-[11px] font-mono-tech text-slate-300 mt-1"></div>
+            <div class="text-[10px] text-slate-500 mt-1">Indicative estimate from live ADS-B groundspeed and reference handover ranges.</div>
+          </div>
         </section>
       </div>
 
@@ -853,6 +859,11 @@
 
           <!-- Inline SVG Schematic Map -->
           <div class="flex-1 bg-[#080c14] border border-slate-800 rounded-xl p-3 flex items-center justify-center relative min-h-[400px]">
+            <div class="absolute bottom-4 right-4 z-10 flex flex-col gap-1 rounded-lg border border-slate-700 bg-[#101726]/95 p-1 shadow-lg" role="group" aria-label="Map controls">
+              <button type="button" id="mapZoomInBtn" title="Zoom in" aria-label="Zoom in on map" class="w-8 h-8 rounded-md bg-[#162033] hover:bg-slate-700 text-slate-100 text-lg font-bold transition cursor-pointer">+</button>
+              <button type="button" id="mapZoomOutBtn" title="Zoom out" aria-label="Zoom out on map" class="w-8 h-8 rounded-md bg-[#162033] hover:bg-slate-700 text-slate-100 text-lg font-bold transition cursor-pointer">−</button>
+              <button type="button" id="mapZoomResetBtn" title="Reset map view" aria-label="Reset map view" class="w-8 h-8 rounded-md bg-[#162033] hover:bg-slate-700 text-[10px] font-semibold text-slate-300 transition cursor-pointer">Reset</button>
+            </div>
             <svg id="ukAccMapSvg" viewBox="0 0 360 465" class="w-full h-auto max-h-[430px] select-none">
               <!-- Radar Range Rings & Crosshairs -->
               <circle cx="180" cy="240" r="190" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />
@@ -1424,6 +1435,8 @@
       overheadAircraft: []
     };
 
+    let mapZoom = 1;
+
     // =========================================================================
     // 3. DOM REFERENCES
     // =========================================================================
@@ -1527,8 +1540,15 @@
       handoverSequenceList: document.getElementById('handoverSequenceList'),
 
       mapBadge: document.getElementById('mapBadge'),
+      ukAccMapSvg: document.getElementById('ukAccMapSvg'),
+      mapZoomInBtn: document.getElementById('mapZoomInBtn'),
+      mapZoomOutBtn: document.getElementById('mapZoomOutBtn'),
+      mapZoomResetBtn: document.getElementById('mapZoomResetBtn'),
       corridorSectorCount: document.getElementById('corridorSectorCount'),
       corridorInspectorText: document.getElementById('corridorInspectorText'),
+      handoverCountdown: document.getElementById('handoverCountdown'),
+      handoverCountdownTarget: document.getElementById('handoverCountdownTarget'),
+      handoverCountdownDetail: document.getElementById('handoverCountdownDetail'),
 
       toastBox: document.getElementById('toastBox'),
       toastMessage: document.getElementById('toastMessage')
@@ -1572,6 +1592,19 @@
       const x = Math.max(30, Math.min(330, 42 + normX * 266));
       const y = Math.max(38, Math.min(435, 48 + normY * 377));
       return { x, y };
+    }
+
+    function setMapZoom(zoom) {
+      mapZoom = Math.max(1, Math.min(3, zoom));
+      const width = 360 / mapZoom;
+      const height = 465 / mapZoom;
+      const x = (360 - width) / 2;
+      const y = (465 - height) / 2;
+      el.ukAccMapSvg.setAttribute('viewBox', `${x} ${y} ${width} ${height}`);
+      el.mapZoomInBtn.disabled = mapZoom >= 3;
+      el.mapZoomOutBtn.disabled = mapZoom <= 1;
+      el.mapZoomInBtn.classList.toggle('opacity-40', el.mapZoomInBtn.disabled);
+      el.mapZoomOutBtn.classList.toggle('opacity-40', el.mapZoomOutBtn.disabled);
     }
 
     function resolveUkSectorForCoords(lat, lon) {
@@ -2501,7 +2534,8 @@
       const hex = (foundAc.hex || '').trim().toUpperCase();
       const type = (foundAc.t || 'ACFT').trim().toUpperCase();
       const altFt = foundAc.alt_baro === 'ground' ? 0 : Number(foundAc.alt_baro || foundAc.alt_geom || 0);
-      const gsKt = Math.round(Number(foundAc.gs || 0));
+      const groundSpeed = Number(foundAc.gs || 0);
+      const gsKt = Number.isFinite(groundSpeed) ? Math.round(groundSpeed) : 0;
       const trackDeg = Math.round(Number(foundAc.track || 0));
       const baroRate = Number(foundAc.baro_rate || foundAc.geom_rate || 0);
 
@@ -2521,6 +2555,7 @@
         gsKt,
         trackDeg,
         baroRate,
+        updatedAt: Date.now(),
         sector,
         nearestAp,
         feedName
@@ -2675,6 +2710,7 @@
     }
 
     function renderSequenceList(seq) {
+      renderHandoverCountdown(seq);
       el.sequenceCountBadge.textContent = `${seq.length} channel${seq.length === 1 ? '' : 's'}`;
       if (state.manualStepIndex !== null && seq.length > 0) {
         el.resetAutoPhaseBtn.classList.remove('hidden');
@@ -2758,6 +2794,113 @@
       });
     }
 
+    function formatCountdownDuration(seconds) {
+      const totalSeconds = Math.max(0, Math.round(seconds));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const remainingSeconds = totalSeconds % 60;
+      return hours > 0
+        ? `${hours}h ${String(minutes).padStart(2, '0')}m`
+        : `${minutes}m ${String(remainingSeconds).padStart(2, '0')}s`;
+    }
+
+    function renderHandoverCountdown(seq) {
+      if (!seq || seq.length === 0) {
+        el.handoverCountdown.classList.add('hidden');
+        return;
+      }
+
+      el.handoverCountdown.classList.remove('hidden');
+      const activeIndex = seq.findIndex(item => item.active || item.status === 'ACTIVE NOW');
+      const active = activeIndex >= 0 ? seq[activeIndex] : null;
+      const next = active
+        ? seq.slice(activeIndex + 1).find(item => item.freq !== active.freq)
+        : null;
+
+      if (!next) {
+        el.handoverCountdownTarget.textContent = 'No further frequency change in this sequence.';
+        el.handoverCountdownDetail.textContent = '';
+        return;
+      }
+
+      el.handoverCountdownTarget.textContent = `${next.unit} • ${next.freq} MHz`;
+      if (!state.liveActive || !state.liveData) {
+        el.handoverCountdownDetail.textContent = 'Track a live aircraft to estimate distance and time to this handover.';
+        return;
+      }
+
+      const ld = state.liveData;
+      const targetCode = (next.sectorCode || '').toUpperCase();
+      const nextPhase = (next.phase || '').toUpperCase();
+      const activePhase = (active.phase || '').toUpperCase();
+      const isDeparture = nextPhase.startsWith('DEPARTURE') ||
+        (activePhase.startsWith('DEPARTURE') && nextPhase.startsWith('EN-ROUTE'));
+      const target = isDeparture && state.originIcao
+        ? AIRPORTS_BY_ICAO.get(state.originIcao)
+        : AIRPORTS_BY_ICAO.get(targetCode) || UK_SECTORS[targetCode];
+      if (!target || typeof target.lat !== 'number' || typeof target.lon !== 'number') {
+        el.handoverCountdownDetail.textContent = 'A geographic handover point is not available for this step.';
+        return;
+      }
+
+      const distanceNm = haversineNm(ld.lat, ld.lon, target.lat, target.lon);
+      const elapsedMinutes = Math.max(0, (Date.now() - (ld.updatedAt || Date.now())) / 60000);
+      const speedKt = Number.isFinite(ld.gsKt) ? Math.max(0, ld.gsKt) : 0;
+      const projectedTravelNm = speedKt * elapsedMinutes / 60;
+      const nextChannelPhase = (next.channelPhase || '').toUpperCase();
+      let handoverRangeNm = 0;
+
+      if (isDeparture) {
+        handoverRangeNm = 25;
+      } else if (nextPhase.startsWith('ARRIVAL')) {
+        handoverRangeNm = nextChannelPhase === 'DELIVERY_TWR'
+          ? 12
+          : activePhase.startsWith('ARRIVAL')
+          ? 12
+          : ld.baroRate < -300 && ld.altFt <= 13000
+          ? 55
+          : 40;
+      } else if (nextPhase.startsWith('NEAREST')) {
+        handoverRangeNm = 40;
+      }
+
+      const remainingNm = Math.max(
+        0,
+        isDeparture
+          ? handoverRangeNm - distanceNm - projectedTravelNm
+          : distanceNm - projectedTravelNm - handoverRangeNm
+      );
+      let etaSeconds = speedKt > 0 ? remainingNm / speedKt * 3600 : null;
+      let altitudeGatePending = false;
+
+      if (nextPhase.startsWith('ARRIVAL') && nextChannelPhase === 'DELIVERY_TWR') {
+        const projectedAltitudeFt = ld.altFt + ld.baroRate * elapsedMinutes;
+        if (projectedAltitudeFt > 3800) {
+          if (ld.baroRate < 0) {
+            const altitudeEtaSeconds = (projectedAltitudeFt - 3800) / -ld.baroRate * 60;
+            etaSeconds = etaSeconds === null ? altitudeEtaSeconds : Math.max(etaSeconds, altitudeEtaSeconds);
+            altitudeGatePending = true;
+          } else {
+            etaSeconds = null;
+            altitudeGatePending = true;
+          }
+        }
+      }
+
+      const distanceText = `≈ ${remainingNm.toFixed(1)} NM`;
+      const etaText = etaSeconds === null
+        ? altitudeGatePending
+          ? 'ETA pending descent'
+          : 'ETA unavailable (groundspeed required)'
+        : `ETA ≈ ${formatCountdownDuration(etaSeconds)}`;
+      const statusText = remainingNm === 0 && altitudeGatePending
+        ? ' • within range; waiting for altitude'
+        : remainingNm === 0
+        ? ' • handover point reached; awaiting ADS-B update'
+        : '';
+      el.handoverCountdownDetail.textContent = `${distanceText} • ${etaText}${statusText}`;
+    }
+
     function buildPhaseAwareLiveSequence(ld, origAp, destAp) {
       const seq = [];
       const distOrigNm =
@@ -2807,6 +2950,7 @@
             freq: ch.freq,
             band: ch.band,
             sectorCode: origAp.icao,
+            channelPhase: ch.phase,
             status,
             active: status === 'ACTIVE NOW'
           });
@@ -2903,6 +3047,7 @@
             freq: ch.freq,
             band: ch.band,
             sectorCode: destAp.icao,
+            channelPhase: ch.phase,
             status,
             active: status === 'ACTIVE NOW'
           });
@@ -3556,6 +3701,11 @@
     el.directoryTypeSelect.addEventListener('change', renderDirectory);
 
     // Interactive UK ACC Sector Map clicks
+    el.mapZoomInBtn.addEventListener('click', () => setMapZoom(mapZoom + 0.25));
+    el.mapZoomOutBtn.addEventListener('click', () => setMapZoom(mapZoom - 0.25));
+    el.mapZoomResetBtn.addEventListener('click', () => setMapZoom(1));
+    setMapZoom(1);
+
     document.querySelectorAll('.sector-poly').forEach(poly => {
       poly.addEventListener('click', () => {
         const code = poly.dataset.sector;
@@ -3654,6 +3804,8 @@
     el.copyVfoBtn.addEventListener('click', () => {
       if (el.copyVfoBtn.dataset.freq) copyFrequency(el.copyVfoBtn.dataset.freq);
     });
+
+    setInterval(() => renderHandoverCountdown(state.sequence), 1000);
 
     // =========================================================================
     // 12. GUARANTEED BLANK STARTUP ON LOAD, RELOAD & BFCACHE PAGESHOW
