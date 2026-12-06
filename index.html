@@ -1,0 +1,3711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global & UK Airband Flight Frequency Lookup</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='22' fill='%2312233d' stroke='%231e3a5f' stroke-width='3'/%3E%3Cpath d='M18 52 A32 32 0 0 1 82 52' fill='none' stroke='%23fbbf24' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M27 52 A23 23 0 0 1 73 52' fill='none' stroke='%23f59e0b' stroke-width='4.2' stroke-linecap='round'/%3E%3Cpath d='M36 52 A14 14 0 0 1 64 52' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M12 64 L22 64 L26 54 L31 73 L36 57 L40 64 L60 64 L64 52 L69 75 L74 56 L78 64 L88 64' fill='none' stroke='%2338bdf8' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M66 34 C68 32 70 33 69 36 L60 51 L65 69 L60 72 L51 58 L42 66 L43 74 L39 76 L35 69 L28 65 L30 61 L38 62 L46 53 L32 44 L35 39 L53 44 Z' fill='%23f8fafc'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #080c14;
+      --bg-panel: #101726;
+      --bg-panel-elevated: #162033;
+      --border-subtle: #1e293b;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-amber: #fbbf24;
+      --accent-sky: #38bdf8;
+      --accent-emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: clip;
+      transform: none !important;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.05) 0%, transparent 38%),
+        linear-gradient(rgba(30, 41, 59, 0.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.22) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    #topFixedHeader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      z-index: 9999;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .panel-card {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    .panel-subcard {
+      background-color: rgba(8, 12, 20, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.75rem;
+    }
+
+    .vfo-glow {
+      text-shadow: 0 0 22px rgba(251, 191, 36, 0.28);
+    }
+
+    .sector-poly {
+      transition: fill 0.18s ease, stroke 0.18s ease, filter 0.18s ease;
+      cursor: pointer;
+    }
+
+    .sector-poly:hover {
+      filter: brightness(1.28);
+    }
+
+    .sector-corridor {
+      fill: rgba(56, 189, 248, 0.26) !important;
+      stroke: #38bdf8 !important;
+      stroke-width: 1.8px !important;
+    }
+
+    .sector-active {
+      fill: rgba(251, 191, 36, 0.34) !important;
+      stroke: #fbbf24 !important;
+      stroke-width: 2.5px !important;
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55));
+    }
+
+    .sector-user-home {
+      stroke: #10b981 !important;
+      stroke-width: 2px !important;
+    }
+
+    @keyframes userRadarPulse {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(2.25); opacity: 0; }
+      100% { transform: scale(2.25); opacity: 0; }
+    }
+
+    .user-pin-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: userRadarPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    @keyframes aircraftRadarPulse {
+      0% { transform: scale(0.8); opacity: 0.95; }
+      75% { transform: scale(2.4); opacity: 0; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    .acft-pin-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: aircraftRadarPulse 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    /* Flashing plane icon on the sector map */
+    @keyframes aircraftPlaneFlash {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.15; }
+    }
+
+    .acft-plane-flash {
+      animation: aircraftPlaneFlash 1s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080c14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="antialiased flex flex-col">
+
+  <!-- Truly Fixed Top Header (Pinned to Viewport Top While Scrolling) -->
+  <header id="topFixedHeader" class="border-b border-slate-800/95 bg-[#080c14]/95 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.65)]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Custom Air Band Finder Vector Logo Badge -->
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#12233d] border border-sky-400/25 flex items-center justify-center shadow-[0_0_18px_rgba(251,191,36,0.16)] shrink-0 overflow-hidden" title="Air Band Finder">
+          <svg class="w-9 h-9 sm:w-10 sm:h-10" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Air Band Finder Logo">
+            <defs>
+              <filter id="radarAmberGlow" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="2.2" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <!-- Concentric Glowing Amber Radar Arcs -->
+            <g filter="url(#radarAmberGlow)" stroke-linecap="round">
+              <path d="M16 54 A34 34 0 0 1 84 54" stroke="#fbbf24" stroke-width="4.4" stroke-dasharray="34 7 48 7 25" />
+              <path d="M24 54 A26 26 0 0 1 76 54" stroke="#f59e0b" stroke-width="4.1" stroke-dasharray="22 6 38 6 18" />
+              <path d="M32 54 A18 18 0 0 1 68 54" stroke="#fbbf24" stroke-width="3.9" stroke-dasharray="15 5 26 5 12" />
+              <path d="M40 54 A10 10 0 0 1 60 54" stroke="#fcd34d" stroke-width="3.6" />
+            </g>
+            <!-- Cyan-Blue Audio Frequency Waveform -->
+            <path
+              d="M8 65 L20 65 L24 53 L29 73 L34 57 L38 65 L43 65 M58 65 L62 65 L66 49 L71 78 L76 54 L80 68 L84 65 L92 65"
+              stroke="#38bdf8"
+              stroke-width="3.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <!-- Crisp White / Ice-Blue Commercial Aircraft Silhouette Banking Up-Right -->
+            <path
+              d="M68 33 C70.5 31.5 72.5 33.5 71 36 L60 52 L65 71 L60.5 74 L51 59 L41.5 67.5 L42.5 75.5 L38.5 77.5 L34.5 70.5 L27.5 66.5 L29.5 62.5 L37.5 63.5 L46 54 L31 44.5 L34 40 L53 45 Z"
+              fill="#f8fafc"
+              stroke="#bae6fd"
+              stroke-width="1"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-slate-100 truncate">
+              Global & UK Airband Flight Frequency Lookup
+            </h1>
+            <span class="hidden sm:inline-block px-2 py-0.5 rounded-md text-[11px] font-mono-tech font-semibold bg-amber-400/10 text-amber-400 border border-amber-400/30">
+              118.000–136.975 MHz AM
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden md:block">
+            Live ADS-B Callsign/Hex Tracker • Swanwick (S1–S8) & Prestwick (N1–N9) ACC Sectors • Global Aerodromes
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="locateMeBtn"
+          type="button"
+          title="Detect your GPS/IP location, overhead ACC sector, and nearby aircraft"
+          class="px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span id="locateMeBtnLabel">My Location</span>
+        </button>
+
+        <button
+          id="resetBtn"
+          type="button"
+          title="Clear all selections and reset to blank"
+          class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container (Dynamic top padding synced to fixed header height) -->
+  <main id="mainWorkspace" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-5 space-y-4">
+
+    <!-- Compact Dismissible Receive-Only / No-TX Pill Bar -->
+    <div id="noTxCompactBanner" class="rounded-xl bg-rose-950/50 border border-rose-500/35 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-rose-200">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-500/45 font-mono-tech font-bold text-[10px] text-rose-300 shrink-0">
+          RX ONLY • NO TX
+        </span>
+        <span class="truncate">
+          Do not transmit on aviation frequencies (121.500 / 243.000 MHz Guard). AM mode reference only — <a href="#legalComplianceSection" class="underline decoration-rose-400/60 hover:text-white">full legal rules</a>.
+        </span>
+      </div>
+      <button
+        id="dismissNoTxBannerBtn"
+        type="button"
+        aria-label="Dismiss receive-only warning"
+        title="Dismiss notice"
+        class="w-6 h-6 rounded-lg hover:bg-rose-500/25 text-rose-300 hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Live ADS-B Telemetry Banner (Hidden when inactive) -->
+    <div id="liveTelemetryBanner" class="hidden rounded-xl bg-emerald-950/45 border border-emerald-500/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="liveBannerCallsign" class="font-mono-tech font-bold text-sm text-emerald-300">---</span>
+            <span id="liveBannerAircraft" class="px-2 py-0.5 rounded bg-[#080c14] border border-slate-700 font-mono-tech text-[11px] text-slate-300">---</span>
+            <span id="liveBannerFeed" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono-tech text-[11px]">ADS-B LIVE</span>
+          </div>
+          <p id="liveBannerCoords" class="text-xs text-slate-300 mt-0.5">Acquiring live position...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="refreshLiveBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 text-xs font-semibold transition cursor-pointer">
+          Refresh Fix
+        </button>
+        <button id="stopLiveBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer">
+          Stop Live
+        </button>
+      </div>
+    </div>
+
+    <!-- Status / Notice Bar -->
+    <div id="noticeBar" class="rounded-xl bg-[#101726]/90 border border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-slate-300">
+        <span id="noticeDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+        <span id="noticeText">Standby mode — nothing selected. Enter a callsign/hex ID, pick airports, click My Location, or choose a preset route below.</span>
+      </div>
+      <span class="font-mono-tech text-[11px] text-slate-500">8.33 kHz / 25 kHz VHF AM</span>
+    </div>
+
+    <!-- Local Airspace, Overhead Radar & VHF Horizon Intelligence Panel -->
+    <section id="userLocationPanel" class="panel-card p-5 space-y-4 border-emerald-500/25">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-100">
+                My Location & Local Overhead Radar
+              </h2>
+              <span id="userLocStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                LOCATION NOT SET
+              </span>
+            </div>
+            <p id="userLocSummaryText" class="text-xs text-slate-400">
+              Click <span class="text-emerald-300 font-semibold">My Location</span> to pin yourself on the UK ACC Sector Map, see overhead aircraft within 35 NM, and estimate VHF reception.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="detectGpsActionBtn"
+            class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <span>Detect My Position</span>
+          </button>
+          <button
+            type="button"
+            id="toggleManualLocBtn"
+            class="px-3 py-1.5 rounded-xl bg-[#162033] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition cursor-pointer"
+          >
+            Manual / Town
+          </button>
+          <button
+            type="button"
+            id="loadOverheadBankBtn"
+            class="hidden px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/40 text-xs font-semibold transition cursor-pointer"
+          >
+            Load Overhead Scanner Bank
+          </button>
+        </div>
+      </div>
+
+      <!-- Manual Coordinates / Town / Airport Quick-Set Bar (Hidden by default) -->
+      <div id="manualLocationBar" class="hidden panel-subcard p-3 flex flex-wrap items-center gap-2.5">
+        <input
+          type="text"
+          id="manualLocQueryInput"
+          autocomplete="off"
+          placeholder="Enter UK town, postcode, airport ICAO (e.g. Stroud, EGGD, Manchester, 51.72, -2.18)..."
+          class="flex-1 min-w-[220px] bg-[#101726] border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none"
+        />
+        <button
+          type="button"
+          id="applyManualLocBtn"
+          class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition cursor-pointer"
+        >
+          Set Pin
+        </button>
+      </div>
+
+      <!-- Active Location Intelligence Grid (Shown once user location is resolved) -->
+      <div id="userLocActiveGrid" class="hidden space-y-4 pt-1">
+        <!-- Top Overhead Sector & Altitude Bands Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div class="panel-subcard p-3 border-emerald-500/30">
+            <div class="text-[10px] font-mono-tech uppercase text-emerald-400">Your Coordinates & Sector</div>
+            <div id="userOverheadSectorTitle" class="font-mono-tech font-bold text-sm text-slate-100 mt-0.5">—</div>
+            <div id="userOverheadCoordsSub" class="text-[11px] font-mono-tech text-slate-400 mt-0.5">—</div>
+          </div>
+
+          <div class="panel-subcard p-3">
+            <div class="text-[10px] font-mono-tech uppercase text-slate-400">Overhead Low / Mid Band</div>
+            <div id="userBandLowFreq" class="font-mono-tech font-bold text-sm text-sky-400 mt-0.5">—</div>
+            <div id="userBandLowDesc" class="text-[11px] text-slate-400 mt-0.5">SFC – FL195</div>
+          </div>
+
+          <div class="panel-subcard p-3">
+            <div class="text-[10px] font-mono-tech uppercase text-slate-400">Overhead Main ACC Band</div>
+            <div id="userBandMidFreq" class="font-mono-tech font-bold text-sm text-amber-400 mt-0.5">—</div>
+            <div id="userBandMidDesc" class="text-[11px] text-slate-400 mt-0.5">FL195 – FL285</div>
+          </div>
+
+          <div class="panel-subcard p-3">
+            <div class="text-[10px] font-mono-tech uppercase text-slate-400">Overhead Upper ACC Band</div>
+            <div id="userBandUpperFreq" class="font-mono-tech font-bold text-sm text-emerald-400 mt-0.5">—</div>
+            <div id="userBandUpperDesc" class="text-[11px] text-slate-400 mt-0.5">FL285 – FL660</div>
+          </div>
+        </div>
+
+        <!-- Two-Column Live Overhead Aircraft (35 NM) + Nearest Airports & VHF Horizon -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Live Overhead Aircraft Radar (35 NM) -->
+          <div class="lg:col-span-7 panel-subcard p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+                  Live Aircraft Overhead (35 NM Radius)
+                </h3>
+                <p class="text-[11px] text-slate-400">Live ADS-B traffic matched to its active VHF frequency</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="overheadPlaneCount" class="px-2 py-0.5 rounded bg-[#101726] border border-slate-700 font-mono-tech text-[11px] text-slate-300">
+                  0 aircraft
+                </span>
+                <button
+                  type="button"
+                  id="refreshOverheadRadarBtn"
+                  class="px-2.5 py-1 rounded-lg bg-[#162033] hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition cursor-pointer"
+                >
+                  Scan
+                </button>
+              </div>
+            </div>
+
+            <div id="overheadAircraftList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <div class="text-xs text-slate-500 py-4 text-center">Scanning overhead airspace...</div>
+            </div>
+          </div>
+
+          <!-- Nearest Airports & VHF Line-of-Sight Horizon -->
+          <div class="lg:col-span-5 panel-subcard p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  Nearest Airfields & VHF Horizon
+                </h3>
+                <p class="text-[11px] text-slate-400">Line-of-sight range via d ≈ 1.23 × √h(ft)</p>
+              </div>
+              <button
+                type="button"
+                id="inspectMySectorBtn"
+                class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-[11px] font-semibold transition cursor-pointer"
+              >
+                Tune My Sector
+              </button>
+            </div>
+
+            <div id="nearestAirportsList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <div class="text-xs text-slate-500 py-4 text-center">Calculating closest airfields...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- One-Click Preset Routes Grid -->
+    <section class="panel-card p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">One-Click Preset Routes</span>
+          <span class="text-[11px] text-slate-500">Instant UK domestic, transatlantic & special-ops frequency chains</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <button type="button" data-preset="brs_edi" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-amber-400/40 transition cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech font-bold text-xs text-amber-400">EZY604</span>
+            <span class="text-[10px] font-mono-tech text-slate-500">UK DOM</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-200 mt-1">Bristol → Edinburgh</div>
+          <div class="text-[11px] text-slate-500">EGGD • S4 • N7 • EGPH</div>
+        </button>
+
+        <button type="button" data-preset="lhr_jfk" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech font-bold text-xs text-sky-400">BAW117</span>
+            <span class="text-[10px] font-mono-tech text-slate-500">NAT</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-200 mt-1">Heathrow → New York</div>
+          <div class="text-[11px] text-slate-500">EGLL • S8 • Shanwick • KJFK</div>
+        </button>
+
+        <button type="button" data-preset="man_ams" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech font-bold text-xs text-sky-400">KLM1074</span>
+            <span class="text-[10px] font-mono-tech text-slate-500">EU</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-200 mt-1">Manchester → Amsterdam</div>
+          <div class="text-[11px] text-slate-500">EGCC • S2 • S6 • EHAM</div>
+        </button>
+
+        <button type="button" data-preset="stn_dub" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech font-bold text-xs text-sky-400">RYR412</span>
+            <span class="text-[10px] font-mono-tech text-slate-500">IRISH SEA</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-200 mt-1">Stansted → Dublin</div>
+          <div class="text-[11px] text-slate-500">EGSS • S6 • S1 • EIDW</div>
+        </button>
+
+        <button type="button" data-preset="raf_na" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-emerald-400/40 transition cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-tech font-bold text-xs text-emerald-400">RRR491</span>
+            <span class="text-[10px] font-mono-tech text-slate-500">MIL / N/A</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-200 mt-1">RAF / Military / HEMS</div>
+          <div class="text-[11px] text-slate-500">N/A Route • Swanwick Mil</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Flight Tracker & Airport Lookup Panel -->
+    <section class="panel-card p-5 space-y-4">
+      <form id="lookupForm" autocomplete="off" onsubmit="return false;" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Live Flight Tracker & Airport Lookup
+          </h2>
+          <span class="text-[11px] text-slate-500">Supports Callsign (BAW117), Reg (G-EZTY), or 6-hex ICAO ID (406A3B)</span>
+        </div>
+
+        <!-- Callsign / Hex Input + Track Live Button -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-7 relative flex items-center">
+            <input
+              type="text"
+              id="callsignInput"
+              name="airband_callsign_blank"
+              value=""
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              data-lpignore="true"
+              data-form-type="other"
+              placeholder="Enter Callsign, Registration, or ICAO Hex (e.g. EZY604, G-EZTY, 406A3B, RRR491)..."
+              class="w-full bg-[#080c14] border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 rounded-xl px-4 py-2.5 pr-16 text-sm font-mono-tech text-white placeholder-slate-500 uppercase outline-none transition"
+            />
+            <div id="callsignSuggest" role="listbox" class="hidden absolute left-0 right-0 top-full mt-1 z-50 max-h-72 overflow-y-auto rounded-xl border border-slate-700 bg-[#0b1220] shadow-2xl"></div>
+            <button
+              type="button"
+              id="clearCallsignBtn"
+              class="hidden absolute right-2.5 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium transition cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-wrap sm:flex-nowrap gap-2">
+            <button
+              type="button"
+              id="trackLiveBtn"
+              class="flex-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-lg shadow-amber-400/15 flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+              <span id="trackLiveBtnLabel">Track Live</span>
+            </button>
+
+            <button
+              type="button"
+              id="naToggleBtn"
+              title="Use N/A (No Origin / Destination) for military, helicopter, or local flights"
+              class="px-3.5 py-2.5 rounded-xl bg-[#162033] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold whitespace-nowrap transition cursor-pointer"
+            >
+              N/A (No Route)
+            </button>
+          </div>
+        </div>
+
+        <!-- Route-Less / N/A Auto-Hiding Banner -->
+        <div id="routeLessBanner" class="hidden rounded-xl bg-amber-400/10 border border-amber-400/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs text-amber-200">
+            <span class="font-mono-tech font-bold px-2 py-0.5 rounded bg-amber-400/20 text-amber-300">N/A ROUTE</span>
+            <span id="routeLessReason">Airport boxes hidden for route-less / live / military flight operations.</span>
+          </div>
+          <button
+            type="button"
+            id="showAirportBoxesBtn"
+            class="px-3 py-1 rounded-lg bg-[#080c14] hover:bg-slate-800 text-amber-300 border border-amber-400/40 text-xs font-semibold transition cursor-pointer"
+          >
+            Show Airport Boxes
+          </button>
+        </div>
+
+        <!-- Coming From & Going To Airport Selector Boxes -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="airportSelectorsGrid">
+          <!-- Coming From (Origin) Card -->
+          <div class="panel-subcard p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                </svg>
+                Coming From (Origin)
+              </span>
+              <select
+                id="originCountrySelect"
+                autocomplete="off"
+                class="bg-[#101726] border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 outline-none cursor-pointer max-w-[180px]"
+              >
+                <option value="ALL" selected>All Countries (A–Z)</option>
+                <option value="GB">United Kingdom (GB / EG)</option>
+                <option value="IE">Ireland (IE / EI)</option>
+                <option value="US">United States (US / K)</option>
+              </select>
+            </div>
+
+            <div class="relative">
+              <input
+                type="text"
+                id="originSearchInput"
+                name="origin_airport_blank"
+                value=""
+                autocomplete="off"
+                autocorrect="off"
+                spellcheck="false"
+                data-lpignore="true"
+                placeholder="Search any worldwide ICAO, IATA, city, airport, or N/A..."
+                class="w-full bg-[#101726] border border-slate-700 focus:border-sky-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition"
+              />
+              <div id="originDropdown" class="hidden absolute left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-[#101726] border border-slate-700 rounded-xl shadow-2xl z-30 divide-y divide-slate-800"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <div id="originStatusLine" class="text-[11px] font-mono-tech text-slate-500 truncate">
+                No origin airport selected
+              </div>
+              <span id="adsbDbCountBadge" class="text-[10px] font-mono-tech text-slate-500 shrink-0">
+                Loading ADS-B DB...
+              </span>
+            </div>
+          </div>
+
+          <!-- Going To (Destination) Card -->
+          <div class="panel-subcard p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                </svg>
+                Going To (Destination)
+              </span>
+              <select
+                id="destCountrySelect"
+                autocomplete="off"
+                class="bg-[#101726] border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 outline-none cursor-pointer max-w-[180px]"
+              >
+                <option value="ALL" selected>All Countries (A–Z)</option>
+                <option value="GB">United Kingdom (GB / EG)</option>
+                <option value="IE">Ireland (IE / EI)</option>
+                <option value="US">United States (US / K)</option>
+              </select>
+            </div>
+
+            <div class="relative">
+              <input
+                type="text"
+                id="destSearchInput"
+                name="dest_airport_blank"
+                value=""
+                autocomplete="off"
+                autocorrect="off"
+                spellcheck="false"
+                data-lpignore="true"
+                placeholder="Search any worldwide ICAO, IATA, city, airport, or N/A..."
+                class="w-full bg-[#101726] border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500 outline-none transition"
+              />
+              <div id="destDropdown" class="hidden absolute left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-[#101726] border border-slate-700 rounded-xl shadow-2xl z-30 divide-y divide-slate-800"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <div id="destStatusLine" class="text-[11px] font-mono-tech text-slate-500 truncate">
+                No destination airport selected
+              </div>
+              <span id="adsbFreqCountBadge" class="text-[10px] font-mono-tech text-slate-500 shrink-0">
+                Global VHF DB
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flight Phase / Altitude Band / Filter Directory Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div>
+            <label for="flightPhaseSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Flight Phase
+            </label>
+            <select
+              id="flightPhaseSelect"
+              autocomplete="off"
+              class="w-full bg-[#080c14] border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none cursor-pointer"
+            >
+              <option value="AUTO" selected>Auto (All Phases / Live Altitude)</option>
+              <option value="DELIVERY_TWR">Delivery / Ground / Tower</option>
+              <option value="DEPARTURE">Departure / TMA Climb</option>
+              <option value="ENROUTE">En-Route ACC Cruise</option>
+              <option value="APPROACH">Arrival / Radar Director</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="altitudeBandSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Altitude Band
+            </label>
+            <select
+              id="altitudeBandSelect"
+              autocomplete="off"
+              class="w-full bg-[#080c14] border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none cursor-pointer"
+            >
+              <option value="ALL" selected>All Levels (SFC – FL660)</option>
+              <option value="LOW">Lower Airspace (SFC – FL195)</option>
+              <option value="MID">Middle Airspace (FL195 – FL285)</option>
+              <option value="UPPER">Upper Airspace (FL285 – FL660)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="quickFilterInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+              Filter Directory
+            </label>
+            <input
+              type="text"
+              id="quickFilterInput"
+              name="directory_search_blank"
+              value=""
+              autocomplete="off"
+              placeholder="Filter table by ICAO, sector, MHz..."
+              class="w-full bg-[#080c14] border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 outline-none"
+            />
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Middle Two-Column Grid: Primary VFO Readout + Handover Sequence (Left) & UK ACC Sector Map (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left Column (7 Cols) -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Primary VFO Readout Card -->
+        <section class="panel-card p-5 sm:p-6 relative overflow-hidden">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1.5 max-w-md">
+              <div class="flex items-center gap-2">
+                <span id="vfoStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                  VFO STANDBY
+                </span>
+                <span id="vfoSectorPill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/35">
+                  ---
+                </span>
+              </div>
+              <h2 id="vfoHeadline" class="text-lg sm:text-xl font-bold text-slate-100">
+                No Flight or Sector Selected
+              </h2>
+              <p id="vfoSubline" class="text-xs text-slate-400 leading-relaxed">
+                Enter a callsign/hex ID, choose Coming From / Going To airports, click a UK ACC sector on the map, or select a preset route above.
+              </p>
+            </div>
+
+            <!-- Digital VFO Frequency Box -->
+            <div class="bg-[#080c14] border border-slate-800 rounded-2xl px-4 py-3 text-right min-w-[205px] shadow-inner">
+              <div class="flex items-center justify-between gap-2 text-[10px] font-mono-tech uppercase text-slate-500">
+                <span>ACTIVE VFO A</span>
+                <span class="text-amber-400/80">AM • 8.33k</span>
+              </div>
+              <div id="vfoFrequencyValue" class="text-3xl sm:text-4xl font-mono-tech font-extrabold text-slate-600 tracking-tight mt-1">
+                ---.---
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-1.5">
+                <span class="text-[11px] font-mono-tech text-slate-500">MHz</span>
+                <button
+                  type="button"
+                  id="copyVfoBtn"
+                  class="hidden px-2 py-0.5 rounded bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 text-[11px] font-mono-tech transition cursor-pointer"
+                >
+                  Copy MHz
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Telemetry / Airspace Metadata Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5 pt-4 border-t border-slate-800/90 text-xs">
+            <div class="panel-subcard p-2.5">
+              <div class="text-[10px] font-mono-tech uppercase text-slate-500">Controlling Unit</div>
+              <div id="metaUnit" class="font-mono-tech font-semibold text-slate-300 mt-0.5 truncate">—</div>
+            </div>
+            <div class="panel-subcard p-2.5">
+              <div class="text-[10px] font-mono-tech uppercase text-slate-500">ACC Sector</div>
+              <div id="metaSector" class="font-mono-tech font-semibold text-slate-300 mt-0.5 truncate">—</div>
+            </div>
+            <div class="panel-subcard p-2.5">
+              <div class="text-[10px] font-mono-tech uppercase text-slate-500">Vertical Band</div>
+              <div id="metaBand" class="font-mono-tech font-semibold text-slate-300 mt-0.5 truncate">—</div>
+            </div>
+            <div class="panel-subcard p-2.5">
+              <div class="text-[10px] font-mono-tech uppercase text-slate-500">Route / Ops</div>
+              <div id="metaRoute" class="font-mono-tech font-semibold text-slate-300 mt-0.5 truncate">Unselected</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Full Handover Frequency Sequence List -->
+        <section class="panel-card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-100">Full Handover Frequency Sequence</h3>
+              <p class="text-xs text-slate-400">Chronological VHF airband handoffs • Click any step to tune VFO manually</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="resetAutoPhaseBtn"
+                class="hidden px-2.5 py-1 rounded-full text-xs font-mono-tech bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition cursor-pointer"
+              >
+                Reset to Auto-Phase
+              </button>
+              <span id="sequenceCountBadge" class="px-2.5 py-1 rounded-full text-xs font-mono-tech bg-[#080c14] text-slate-400 border border-slate-800">
+                0 channels
+              </span>
+            </div>
+          </div>
+
+          <div id="handoverSequenceList" class="space-y-2.5">
+            <div class="rounded-xl border border-dashed border-slate-800 bg-[#080c14]/60 p-7 text-center">
+              <p class="text-sm font-semibold text-slate-300">No Frequency Sequence Loaded</p>
+              <p class="text-xs text-slate-500 mt-1">
+                Everything is cleared on startup. Enter a flight callsign, select origin/destination airports, or click any sector on the UK ACC map.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column (5 Cols): Interactive Inline SVG UK ACC Sector Map -->
+      <div class="lg:col-span-5">
+        <section class="panel-card p-5 h-full flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-100">UK ACC Sector Map (S1–S8 & N1–N9)</h3>
+              <p class="text-xs text-slate-400">Swanwick (EGTT) & Prestwick (EGPX) • Click any sector</p>
+            </div>
+            <span id="mapBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono-tech bg-[#080c14] text-slate-400 border border-slate-800">
+              No Sector
+            </span>
+          </div>
+
+          <!-- Inline SVG Schematic Map -->
+          <div class="flex-1 bg-[#080c14] border border-slate-800 rounded-xl p-3 flex items-center justify-center relative min-h-[400px]">
+            <svg id="ukAccMapSvg" viewBox="0 0 360 465" class="w-full h-auto max-h-[430px] select-none">
+              <!-- Radar Range Rings & Crosshairs -->
+              <circle cx="180" cy="240" r="190" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />
+              <circle cx="180" cy="240" r="125" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />
+              <line x1="180" y1="22" x2="180" y2="448" stroke="#1e293b" stroke-width="1" />
+              <line x1="20" y1="240" x2="340" y2="240" stroke="#1e293b" stroke-width="1" />
+
+              <!-- FIR Titles -->
+              <text x="20" y="30" fill="#64748b" font-size="9.5" font-family="JetBrains Mono" font-weight="700">EGPX SCOTTISH FIR • PRESTWICK ACC</text>
+              <text x="20" y="452" fill="#64748b" font-size="9.5" font-family="JetBrains Mono" font-weight="700">EGTT LONDON FIR • SWANWICK ACC</text>
+
+              <!-- Prestwick Sectors N1 - N9 -->
+              <g id="ukSectorsLayer">
+                <polygon data-sector="N1" class="sector-poly" points="65,48 145,48 145,112 75,118" fill="#111d33" stroke="#334155" stroke-width="1.3" />
+                <text x="105" y="85" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N1</text>
+
+                <polygon data-sector="N2" class="sector-poly" points="145,48 235,48 225,112 145,112" fill="#111d33" stroke="#334155" stroke-width="1.3" />
+                <text x="188" y="85" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N2</text>
+
+                <polygon data-sector="N3" class="sector-poly" points="235,48 295,60 280,118 225,112" fill="#111d33" stroke="#334155" stroke-width="1.3" />
+                <text x="260" y="88" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N3</text>
+
+                <polygon data-sector="N4" class="sector-poly" points="85,118 165,112 165,168 95,168" fill="#162642" stroke="#334155" stroke-width="1.3" />
+                <text x="128" y="144" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N4</text>
+
+                <polygon data-sector="N5" class="sector-poly" points="165,112 265,118 255,168 165,168" fill="#111d33" stroke="#334155" stroke-width="1.3" />
+                <text x="212" y="144" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N5</text>
+
+                <polygon data-sector="N6" class="sector-poly" points="42,148 95,168 95,218 42,208" fill="#111d33" stroke="#334155" stroke-width="1.3" />
+                <text x="68" y="188" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N6</text>
+
+                <polygon data-sector="N7" class="sector-poly" points="95,168 170,168 170,218 95,218" fill="#162642" stroke="#334155" stroke-width="1.3" />
+                <text x="132" y="196" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N7</text>
+
+                <polygon data-sector="N8" class="sector-poly" points="170,168 260,168 260,218 170,218" fill="#111d33" stroke="#334155" stroke-width="1.3" />
+                <text x="215" y="196" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N8</text>
+
+                <polygon data-sector="N9" class="sector-poly" points="115,218 235,218 235,248 115,248" fill="#162642" stroke="#334155" stroke-width="1.3" />
+                <text x="175" y="237" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">N9</text>
+
+                <!-- EGPX / EGTT Boundary -->
+                <line x1="38" y1="248" x2="312" y2="248" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="5 3" />
+
+                <!-- Swanwick Sectors S1 - S8 -->
+                <polygon data-sector="S1" class="sector-poly" points="65,248 140,248 140,304 70,304" fill="#10292e" stroke="#334155" stroke-width="1.3" />
+                <text x="104" y="280" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S1</text>
+
+                <polygon data-sector="S2" class="sector-poly" points="140,248 215,248 215,304 140,304" fill="#14363d" stroke="#334155" stroke-width="1.3" />
+                <text x="178" y="280" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S2</text>
+
+                <polygon data-sector="S3" class="sector-poly" points="215,248 290,248 290,304 215,304" fill="#10292e" stroke="#334155" stroke-width="1.3" />
+                <text x="252" y="280" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S3</text>
+
+                <polygon data-sector="S4" class="sector-poly" points="55,304 145,304 145,368 60,368" fill="#14363d" stroke="#334155" stroke-width="1.3" />
+                <text x="102" y="340" fill="#cbd5e1" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S4</text>
+
+                <polygon data-sector="S5" class="sector-poly" points="145,304 220,304 220,358 145,358" fill="#18424a" stroke="#334155" stroke-width="1.3" />
+                <text x="182" y="335" fill="#e2e8f0" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S5</text>
+
+                <polygon data-sector="S6" class="sector-poly" points="220,304 305,304 300,364 220,358" fill="#10292e" stroke="#334155" stroke-width="1.3" />
+                <text x="260" y="338" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S6</text>
+
+                <polygon data-sector="S7" class="sector-poly" points="40,368 155,368 155,425 45,420" fill="#10292e" stroke="#334155" stroke-width="1.3" />
+                <text x="100" y="400" fill="#94a3b8" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S7</text>
+
+                <polygon data-sector="S8" class="sector-poly" points="155,358 295,364 285,425 155,425" fill="#18424a" stroke="#334155" stroke-width="1.3" />
+                <text x="224" y="398" fill="#e2e8f0" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S8</text>
+              </g>
+
+              <!-- User "YOU ARE HERE" GPS Pin & VHF Reception Range Rings -->
+              <g id="userMapPinGroup" class="hidden" pointer-events="none">
+                <!-- 120 NM High-Altitude Airband Horizon Ring -->
+                <circle id="userHighHorizonRing" cx="180" cy="240" r="64" fill="rgba(16, 185, 129, 0.05)" stroke="#10b981" stroke-width="1" stroke-dasharray="3 3" />
+                <!-- 25 NM Low-Altitude / TMA Reception Ring -->
+                <circle id="userLowHorizonRing" cx="180" cy="240" r="16" fill="rgba(56, 189, 248, 0.14)" stroke="#38bdf8" stroke-width="1.2" />
+                <!-- Pulsing Beacon Halo -->
+                <circle id="userPinPulseCircle" cx="180" cy="240" r="9" fill="rgba(16, 185, 129, 0.45)" class="user-pin-pulse" />
+                <!-- Center Pin Dot -->
+                <circle id="userPinCore" cx="180" cy="240" r="4.5" fill="#10b981" stroke="#080c14" stroke-width="1.5" />
+                <!-- Floating Label Pill -->
+                <g id="userPinLabelGroup" transform="translate(180, 223)">
+                  <rect x="-44" y="-11" width="88" height="15" rx="4" fill="#080c14" stroke="#10b981" stroke-width="1" />
+                  <text id="userPinLabelText" x="0" y="-1" fill="#6ee7b7" font-size="7.5" font-family="JetBrains Mono" font-weight="700" text-anchor="middle">
+                    YOU ARE HERE
+                  </text>
+                </g>
+              </g>
+
+              <!-- Live Tracked Aircraft GPS Pin -->
+              <g id="liveAcftMapPinGroup" class="hidden" pointer-events="none">
+                <circle id="acftPinPulseCircle" cx="180" cy="240" r="10" fill="rgba(56, 189, 248, 0.45)" class="acft-pin-pulse" />
+                <g id="acftPinPlane" transform="translate(180, 240) rotate(0)">
+                  <g class="acft-plane-flash">
+                    <path d="M0,-9 L1.4,-2 L8,1.6 L8,3.4 L1.4,1.3 L1.2,6 L3.4,7.8 L3.4,9.3 L0,8.3 L-3.4,9.3 L-3.4,7.8 L-1.2,6 L-1.4,1.3 L-8,3.4 L-8,1.6 L-1.4,-2 Z" fill="#38bdf8" stroke="#080c14" stroke-width="0.9" stroke-linejoin="round" />
+                  </g>
+                </g>
+                <g id="acftPinLabelGroup" transform="translate(180, 223)">
+                  <rect x="-48" y="-11" width="96" height="15" rx="4" fill="#080c14" stroke="#38bdf8" stroke-width="1.1" />
+                  <text id="acftPinLabelText" x="0" y="-1" fill="#7dd3fc" font-size="7.5" font-family="JetBrains Mono" font-weight="700" text-anchor="middle">
+                    LIVE ACFT
+                  </text>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Active Flight Corridor Inspector Box -->
+          <div class="mt-3 panel-subcard p-3">
+            <div class="flex items-center justify-between text-[11px] font-mono-tech text-slate-400">
+              <span>ACTIVE FLIGHT CORRIDOR INSPECTOR</span>
+              <span id="corridorSectorCount" class="text-amber-400">0 sectors</span>
+            </div>
+            <p id="corridorInspectorText" class="text-xs text-slate-300 mt-1">
+              Click any sector on the map or select a route to inspect active ACC control frequencies.
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ACC Sectors & Airports Reference Directory Table -->
+    <section class="panel-card p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-100">ACC Sectors & Airports Reference Directory</h3>
+          <p class="text-xs text-slate-400">Click any row to load its VHF frequencies directly into the VFO readout</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="directoryTypeSelect" autocomplete="off" class="bg-[#080c14] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-300 outline-none cursor-pointer">
+            <option value="ALL" selected>All Facilities</option>
+            <option value="ACC">UK ACC Sectors</option>
+            <option value="AIRPORT">Airports (TWR / APP)</option>
+            <option value="MIL">Military / FIS / Guard</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-800">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-[#080c14] text-slate-400 uppercase font-mono-tech text-[11px] border-b border-slate-800">
+              <th class="py-2.5 px-3.5">Code</th>
+              <th class="py-2.5 px-3.5">Facility / Unit</th>
+              <th class="py-2.5 px-3.5">Sector / Position</th>
+              <th class="py-2.5 px-3.5">Frequency (MHz)</th>
+              <th class="py-2.5 px-3.5">Altitude / Notes</th>
+              <th class="py-2.5 px-3.5 text-right">Select</th>
+            </tr>
+          </thead>
+          <tbody id="directoryTableBody" class="divide-y divide-slate-800/80 text-slate-200">
+            <!-- Populated via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Comprehensive Legal & Airband Radio Compliance Notice Panel -->
+    <section id="legalComplianceSection" class="panel-card p-5 border-rose-500/35 bg-gradient-to-br from-[#101726] to-rose-950/20 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/40 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-rose-300">
+              Legal &amp; Aviation Radio Compliance Notice
+            </h3>
+            <p class="text-[11px] text-slate-400">
+              Mandatory regulatory rules for UK &amp; international airband monitoring
+            </p>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 font-mono-tech text-[11px] font-bold text-rose-300">
+          AM RECEIVE ONLY • NO TX
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed">
+        <div class="panel-subcard p-3.5 border-rose-500/25 space-y-1.5">
+          <div class="font-bold text-rose-300 flex items-center gap-1.5">
+            <span>1. Strictly Receive-Only — DO NOT TRANSMIT</span>
+          </div>
+          <p class="text-slate-300">
+            Never transmit on any aviation VHF/UHF frequency (<strong>108.000–137.000 MHz</strong> civil or <strong>225.000–400.000 MHz</strong> military) without an official aircraft or ground station radio licence. Unauthorized transmission—particularly on <strong>121.500 MHz</strong> (Civil International Air Distress / Guard) or <strong>243.000 MHz</strong> (NATO Military Guard)—endangers flight safety and is a serious criminal offence punishable by severe fines and imprisonment.
+          </p>
+        </div>
+
+        <div class="panel-subcard p-3.5 border-amber-400/25 space-y-1.5">
+          <div class="font-bold text-amber-300 flex items-center gap-1.5">
+            <span>2. UK Wireless Telegraphy Act 2006 (Section 48)</span>
+          </div>
+          <p class="text-slate-300">
+            Under <strong>Section 48 of the UK Wireless Telegraphy Act 2006</strong> and Ofcom regulations, it is an offence to use wireless telegraphy apparatus with intent to obtain information as to the contents, sender, or addressee of any message unless authorized. Users must comply with local national laws and must <strong>never record, publish, disclose, or act upon</strong> private air-traffic or operational radio communications.
+          </p>
+        </div>
+
+        <div class="panel-subcard p-3.5 border-sky-400/25 space-y-1.5">
+          <div class="font-bold text-sky-300 flex items-center gap-1.5">
+            <span>3. Reference Allocations &amp; Navigation Disclaimer</span>
+          </div>
+          <p class="text-slate-300">
+            All frequencies displayed in this tool are static reference allocations provided strictly for educational and informational purposes. <strong>Do not use this application for real-world aviation navigation, ATC contact, or flight planning.</strong> Always verify operational frequencies against official <strong>NATS UK AIP</strong> charts and NOTAMs. Set physical airband receivers strictly to <strong>AM (Amplitude Modulation)</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Compact Compliance Footer -->
+  <footer class="border-t border-slate-800/90 bg-[#080c14]/95 py-4 px-4 sm:px-6 lg:px-8 mt-6">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+      <span>Global &amp; UK Airband Flight Frequency Lookup • Educational &amp; Passive Reference Only</span>
+      <span class="text-rose-300/90 font-medium">Never transmit on aviation frequencies (121.500 / 243.000 MHz Guard protected) • Verify via NATS UK AIP</span>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 bg-[#101726] border border-amber-400/50 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AVIATION DATABASES (CURATED AIRPORTS + FULL WORLDWIDE ADS-B DATASET)
+    // =========================================================================
+
+    const CURATED_AIRPORTS = [
+      {
+        icao: 'NA',
+        iata: 'N/A',
+        name: 'N/A — No Origin / Destination (Military / Helicopter / Local)',
+        city: 'Local / Tactical / Offshore',
+        countryCode: 'ALL',
+        countryName: 'All Countries',
+        sector: 'S4',
+        lat: 52.2,
+        lon: -1.8,
+        channels: [
+          { phase: 'ENROUTE', unit: 'Swanwick Military', role: 'London Mil Tactical', freq: '135.150', band: 'FL100–FL660' },
+          { phase: 'ENROUTE', unit: 'London Information', role: 'Flight Information Service (FIS)', freq: '124.600', band: 'SFC–FL195' },
+          { phase: 'ENROUTE', unit: 'UK HEMS / SAR', role: 'Air Ambulance & Rescue Common', freq: '129.900', band: 'Low Level' }
+        ]
+      },
+      {
+        icao: 'EHAM',
+        iata: 'AMS',
+        name: 'Amsterdam Airport Schiphol',
+        city: 'Amsterdam',
+        countryCode: 'NL',
+        countryName: 'Netherlands',
+        sector: 'S6',
+        lat: 52.3086,
+        lon: 4.7639,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Schiphol Tower', role: 'Aerodrome Control', freq: '119.225', band: 'SFC–2,000 ft' },
+          { phase: 'APPROACH', unit: 'Schiphol Approach', role: 'Terminal Radar', freq: '119.055', band: '2,000 ft–FL100' },
+          { phase: 'ENROUTE', unit: 'Amsterdam Radar', role: 'EHAA En-Route Control', freq: '124.880', band: 'FL100–FL660' }
+        ]
+      },
+      {
+        icao: 'EGAA',
+        iata: 'BFS',
+        name: 'Belfast International Airport',
+        city: 'Belfast',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'N6',
+        lat: 54.6575,
+        lon: -6.2158,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Aldergrove Tower', role: 'Aerodrome Control', freq: '118.300', band: 'SFC–3,000 ft' },
+          { phase: 'APPROACH', unit: 'Aldergrove Radar', role: 'Approach / LARS', freq: '128.500', band: 'SFC–FL100' }
+        ]
+      },
+      {
+        icao: 'EGBB',
+        iata: 'BHX',
+        name: 'Birmingham Airport',
+        city: 'Birmingham',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'S5',
+        lat: 52.4539,
+        lon: -1.7480,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Birmingham Tower', role: 'Aerodrome Control (15/33)', freq: '118.305', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'Birmingham Radar', role: 'Approach / LARS', freq: '123.980', band: 'SFC–FL100' }
+        ]
+      },
+      {
+        icao: 'EGGD',
+        iata: 'BRS',
+        name: 'Bristol Airport',
+        city: 'Bristol',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'S4',
+        lat: 51.3827,
+        lon: -2.7191,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Bristol ATIS', role: 'Automated Weather', freq: '126.030', band: 'Broadcast' },
+          { phase: 'DELIVERY_TWR', unit: 'Bristol Tower', role: 'Aerodrome Control (09/27)', freq: '133.850', band: 'SFC–2,500 ft' },
+          { phase: 'DEPARTURE', unit: 'Bristol Radar', role: 'Approach / Departure / LARS', freq: '125.650', band: 'SFC–FL100' }
+        ]
+      },
+      {
+        icao: 'EIDW',
+        iata: 'DUB',
+        name: 'Dublin Airport',
+        city: 'Dublin',
+        countryCode: 'IE',
+        countryName: 'Ireland',
+        sector: 'S1',
+        lat: 53.4213,
+        lon: -6.2701,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Dublin Tower', role: 'Aerodrome Control', freq: '118.600', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'Dublin Approach', role: 'Terminal Radar', freq: '121.100', band: '2,500 ft–FL150' },
+          { phase: 'ENROUTE', unit: 'Shannon Control', role: 'EISN East Sector', freq: '132.150', band: 'FL150–FL660' }
+        ]
+      },
+      {
+        icao: 'OMDB',
+        iata: 'DXB',
+        name: 'Dubai International Airport',
+        city: 'Dubai',
+        countryCode: 'AE',
+        countryName: 'United Arab Emirates',
+        sector: 'S8',
+        lat: 25.2532,
+        lon: 55.3657,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Dubai Tower', role: 'Aerodrome Control', freq: '118.750', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'Dubai Approach', role: 'Terminal Radar', freq: '124.900', band: '2,500 ft–FL150' }
+        ]
+      },
+      {
+        icao: 'EGPH',
+        iata: 'EDI',
+        name: 'Edinburgh Airport',
+        city: 'Edinburgh',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'N4',
+        lat: 55.9500,
+        lon: -3.3725,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Edinburgh ATIS', role: 'Automated Weather', freq: '131.355', band: 'Broadcast' },
+          { phase: 'DELIVERY_TWR', unit: 'Edinburgh Tower', role: 'Aerodrome Control (06/24)', freq: '118.705', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'Edinburgh Radar', role: 'Scottish TMA Approach', freq: '121.205', band: 'SFC–FL065' }
+        ]
+      },
+      {
+        icao: 'EDDF',
+        iata: 'FRA',
+        name: 'Frankfurt Airport',
+        city: 'Frankfurt',
+        countryCode: 'DE',
+        countryName: 'Germany',
+        sector: 'S8',
+        lat: 50.0379,
+        lon: 8.5622,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Frankfurt Tower', role: 'Center/South Tower', freq: '119.905', band: 'SFC–3,000 ft' },
+          { phase: 'APPROACH', unit: 'Langen Radar', role: 'Arrival / Director', freq: '120.800', band: '3,000 ft–FL120' }
+        ]
+      },
+      {
+        icao: 'EGPF',
+        iata: 'GLA',
+        name: 'Glasgow Airport',
+        city: 'Glasgow',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'N4',
+        lat: 55.8719,
+        lon: -4.4331,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Glasgow Tower', role: 'Aerodrome Control (05/23)', freq: '118.805', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'Glasgow Radar', role: 'Approach Radar', freq: '119.100', band: 'SFC–FL065' }
+        ]
+      },
+      {
+        icao: 'EGKK',
+        iata: 'LGW',
+        name: 'London Gatwick Airport',
+        city: 'London',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'S8',
+        lat: 51.1537,
+        lon: -0.1821,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Gatwick Delivery', role: 'Clearance Delivery', freq: '121.955', band: 'Ground' },
+          { phase: 'DELIVERY_TWR', unit: 'Gatwick Tower', role: 'Aerodrome Control (08R/26L)', freq: '124.225', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'Gatwick Director', role: 'Approach Radar', freq: '126.825', band: '2,500 ft–FL070' }
+        ]
+      },
+      {
+        icao: 'EGLL',
+        iata: 'LHR',
+        name: 'London Heathrow Airport',
+        city: 'London',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'S8',
+        lat: 51.4700,
+        lon: -0.4543,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Heathrow Delivery', role: 'Clearance / PDC', freq: '121.980', band: 'Ground' },
+          { phase: 'DELIVERY_TWR', unit: 'Heathrow Tower', role: 'North Tower (09L/27R)', freq: '118.500', band: 'SFC–2,500 ft' },
+          { phase: 'DEPARTURE', unit: 'London Control', role: 'Heathrow Departure / TMA', freq: '119.725', band: '2,500 ft–FL195' }
+        ]
+      },
+      {
+        icao: 'EGSS',
+        iata: 'STN',
+        name: 'London Stansted Airport',
+        city: 'London',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'S6',
+        lat: 51.8850,
+        lon: 0.2350,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Stansted Tower', role: 'Aerodrome Control (04/22)', freq: '123.805', band: 'SFC–2,500 ft' },
+          { phase: 'DEPARTURE', unit: 'Essex Radar', role: 'Approach / Departure', freq: '120.625', band: 'SFC–FL080' }
+        ]
+      },
+      {
+        icao: 'EGCC',
+        iata: 'MAN',
+        name: 'Manchester Airport',
+        city: 'Manchester',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'S2',
+        lat: 53.3537,
+        lon: -2.2750,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Manchester Tower', role: 'Aerodrome Control (23R/05L)', freq: '118.630', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'Manchester Radar', role: 'TMA Approach / Director', freq: '119.405', band: 'SFC–FL080' }
+        ]
+      },
+      {
+        icao: 'KJFK',
+        iata: 'JFK',
+        name: 'New York John F. Kennedy Intl',
+        city: 'New York',
+        countryCode: 'US',
+        countryName: 'United States',
+        sector: 'S7',
+        lat: 40.6413,
+        lon: -73.7781,
+        channels: [
+          { phase: 'ENROUTE', unit: 'Shanwick Oceanic', role: 'North Atlantic Clearance / HF-VHF', freq: '127.650', band: 'FL285–FL660' },
+          { phase: 'APPROACH', unit: 'New York Approach', role: 'N90 TRACON', freq: '125.700', band: '2,500 ft–FL180' },
+          { phase: 'DELIVERY_TWR', unit: 'JFK Tower', role: 'Aerodrome Control', freq: '119.100', band: 'SFC–2,500 ft' }
+        ]
+      },
+      {
+        icao: 'LFPG',
+        iata: 'CDG',
+        name: 'Paris Charles de Gaulle Airport',
+        city: 'Paris',
+        countryCode: 'FR',
+        countryName: 'France',
+        sector: 'S8',
+        lat: 49.0097,
+        lon: 2.5479,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'De Gaulle Tower', role: 'North Tower', freq: '119.250', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'De Gaulle Approach', role: 'Paris TMA', freq: '118.150', band: '2,500 ft–FL120' }
+        ]
+      },
+      {
+        icao: 'EGVN',
+        iata: 'BZZ',
+        name: 'RAF Brize Norton',
+        city: 'Oxfordshire (Military)',
+        countryCode: 'GB',
+        countryName: 'United Kingdom',
+        sector: 'S4',
+        lat: 51.7500,
+        lon: -1.5836,
+        channels: [
+          { phase: 'DELIVERY_TWR', unit: 'Brize Tower', role: 'Military Aerodrome Control', freq: '123.725', band: 'SFC–2,500 ft' },
+          { phase: 'APPROACH', unit: 'Brize Radar', role: 'Approach & Cotswold LARS', freq: '124.275', band: 'SFC–FL195' }
+        ]
+      }
+    ];
+
+    // Live mutable AIRPORTS_DB starts with curated airports & merges full worldwide ADS-B dataset
+    let AIRPORTS_DB = [...CURATED_AIRPORTS];
+    const AIRPORTS_BY_ICAO = new Map();
+    CURATED_AIRPORTS.forEach(ap => AIRPORTS_BY_ICAO.set(ap.icao, ap));
+    const GLOBAL_FREQS_BY_ICAO = new Map();
+    let COUNTRIES_MAP = {
+      GB: 'United Kingdom',
+      IE: 'Ireland',
+      US: 'United States',
+      NL: 'Netherlands',
+      FR: 'France',
+      DE: 'Germany',
+      AE: 'United Arab Emirates'
+    };
+
+    const UK_SECTORS = {
+      S1: { code: 'S1', name: 'Swanwick S1 (Irish Sea / Wallasey)', unit: 'London Control (EGTT)', freq: '133.600', lowFreq: '120.525', upperFreq: '133.600', band: 'FL195–FL660', lat: 53.4, lon: -4.2, svgX: 104, svgY: 276 },
+      S2: { code: 'S2', name: 'Swanwick S2 (Manchester / Trent)', unit: 'London Control (EGTT)', freq: '133.705', lowFreq: '128.055', upperFreq: '133.705', band: 'FL195–FL660', lat: 53.3, lon: -2.0, svgX: 178, svgY: 276 },
+      S3: { code: 'S3', name: 'Swanwick S3 (Humber / North Sea)', unit: 'London Control (EGTT)', freq: '129.130', lowFreq: '128.130', upperFreq: '129.130', band: 'FL195–FL660', lat: 53.5, lon: 0.2, svgX: 252, svgY: 276 },
+      S4: { code: 'S4', name: 'Swanwick S4 (Bristol / Brecon / Wales)', unit: 'London Control (EGTT)', freq: '129.425', lowFreq: '125.650', upperFreq: '134.755', band: 'FL155–FL660', lat: 51.8, lon: -3.1, svgX: 102, svgY: 336 },
+      S5: { code: 'S5', name: 'Swanwick S5 (Daventry / Midlands)', unit: 'London Control (EGTT)', freq: '133.050', lowFreq: '121.030', upperFreq: '133.050', band: 'FL195–FL660', lat: 52.3, lon: -1.3, svgX: 182, svgY: 331 },
+      S6: { code: 'S6', name: 'Swanwick S6 (Clacton / East Anglia)', unit: 'London Control (EGTT)', freq: '127.105', lowFreq: '120.625', upperFreq: '132.605', band: 'FL195–FL660', lat: 52.1, lon: 1.1, svgX: 260, svgY: 334 },
+      S7: { code: 'S7', name: 'Swanwick S7 (Berry Head / Lands End)', unit: 'London Control (EGTT)', freq: '126.080', lowFreq: '124.150', upperFreq: '128.820', band: 'FL195–FL660', lat: 50.5, lon: -3.8, svgX: 100, svgY: 396 },
+      S8: { code: 'S8', name: 'Swanwick S8 (Dover / Worthing / London)', unit: 'London Control (EGTT)', freq: '134.905', lowFreq: '119.725', upperFreq: '132.450', band: 'FL195–FL660', lat: 51.1, lon: 0.3, svgX: 224, svgY: 394 },
+      N1: { code: 'N1', name: 'Prestwick N1 (Hebrides / West Coast)', unit: 'Scottish Control (EGPX)', freq: '127.275', lowFreq: '119.875', upperFreq: '127.275', band: 'FL195–FL660', lat: 57.5, lon: -6.0, svgX: 105, svgY: 82 },
+      N2: { code: 'N2', name: 'Prestwick N2 (Aberdeen / Buchan)', unit: 'Scottish Control (EGPX)', freq: '134.100', lowFreq: '119.055', upperFreq: '134.100', band: 'FL195–FL660', lat: 57.3, lon: -2.0, svgX: 188, svgY: 82 },
+      N3: { code: 'N3', name: 'Prestwick N3 (Moray / Shetland)', unit: 'Scottish Control (EGPX)', freq: '133.675', lowFreq: '124.300', upperFreq: '133.675', band: 'FL195–FL660', lat: 58.6, lon: -2.5, svgX: 260, svgY: 85 },
+      N4: { code: 'N4', name: 'Prestwick N4 (Scottish TMA / Edinburgh)', unit: 'Scottish Control (EGPX)', freq: '126.300', lowFreq: '121.205', upperFreq: '133.875', band: 'FL065–FL245', lat: 56.0, lon: -3.5, svgX: 128, svgY: 141 },
+      N5: { code: 'N5', name: 'Prestwick N5 (Montrose / Forth East)', unit: 'Scottish Control (EGPX)', freq: '124.500', lowFreq: '119.875', upperFreq: '124.500', band: 'FL195–FL660', lat: 56.4, lon: -1.5, svgX: 212, svgY: 141 },
+      N6: { code: 'N6', name: 'Prestwick N6 (Belfast / Rathlin)', unit: 'Scottish Control (EGPX)', freq: '123.775', lowFreq: '128.500', upperFreq: '123.775', band: 'FL195–FL660', lat: 54.8, lon: -6.1, svgX: 68, svgY: 185 },
+      N7: { code: 'N7', name: 'Prestwick N7 (Galloway / Borders)', unit: 'Scottish Control (EGPX)', freq: '135.855', lowFreq: '119.875', upperFreq: '135.855', band: 'FL195–FL660', lat: 55.1, lon: -3.8, svgX: 132, svgY: 193 },
+      N8: { code: 'N8', name: 'Prestwick N8 (Tyne / North East)', unit: 'Scottish Control (EGPX)', freq: '132.860', lowFreq: '120.725', upperFreq: '132.860', band: 'FL195–FL660', lat: 55.0, lon: -1.6, svgX: 215, svgY: 193 },
+      N9: { code: 'N9', name: 'Prestwick N9 (Lake District / Pennines)', unit: 'Scottish Control (EGPX)', freq: '134.430', lowFreq: '124.600', upperFreq: '134.430', band: 'FL245–FL660', lat: 54.4, lon: -2.6, svgX: 175, svgY: 234 }
+    };
+
+    const DIRECTORY_ROWS = [
+      { code: 'S4', unit: 'London Control (Swanwick)', role: 'Sector S4 — Bristol / Brecon / Wales', freq: '129.425', band: 'FL155–FL660', type: 'ACC', sector: 'S4' },
+      { code: 'S8', unit: 'London Control (Swanwick)', role: 'Sector S8 — Dover / Worthing / London', freq: '134.905', band: 'FL195–FL660', type: 'ACC', sector: 'S8' },
+      { code: 'S5', unit: 'London Control (Swanwick)', role: 'Sector S5 — Daventry / Midlands', freq: '133.050', band: 'FL195–FL660', type: 'ACC', sector: 'S5' },
+      { code: 'S2', unit: 'London Control (Swanwick)', role: 'Sector S2 — Manchester / Trent', freq: '133.705', band: 'FL195–FL660', type: 'ACC', sector: 'S2' },
+      { code: 'S6', unit: 'London Control (Swanwick)', role: 'Sector S6 — Clacton / East Anglia', freq: '127.105', band: 'FL195–FL660', type: 'ACC', sector: 'S6' },
+      { code: 'S1', unit: 'London Control (Swanwick)', role: 'Sector S1 — Irish Sea / Wallasey', freq: '133.600', band: 'FL195–FL660', type: 'ACC', sector: 'S1' },
+      { code: 'N4', unit: 'Scottish Control (Prestwick)', role: 'Sector N4 — Scottish TMA', freq: '126.300', band: 'FL065–FL245', type: 'ACC', sector: 'N4' },
+      { code: 'N7', unit: 'Scottish Control (Prestwick)', role: 'Sector N7 — Galloway / Borders', freq: '135.855', band: 'FL195–FL660', type: 'ACC', sector: 'N7' },
+      { code: 'N9', unit: 'Scottish Control (Prestwick)', role: 'Sector N9 — Lake District / Pennines', freq: '134.430', band: 'FL245–FL660', type: 'ACC', sector: 'N9' },
+      { code: 'EGGD', unit: 'Bristol Airport', role: 'Tower / Radar Approach', freq: '133.850 / 125.650', band: 'SFC–FL100', type: 'AIRPORT', icao: 'EGGD' },
+      { code: 'EGPH', unit: 'Edinburgh Airport', role: 'Tower / Radar Approach', freq: '118.705 / 121.205', band: 'SFC–FL065', type: 'AIRPORT', icao: 'EGPH' },
+      { code: 'EGLL', unit: 'London Heathrow Airport', role: 'Tower / Director', freq: '118.500 / 119.725', band: 'SFC–FL195', type: 'AIRPORT', icao: 'EGLL' },
+      { code: 'EGVN', unit: 'RAF Brize Norton', role: 'Military Tower / Cotswold LARS', freq: '123.725 / 124.275', band: 'SFC–FL195', type: 'MIL', icao: 'EGVN' },
+      { code: 'LONDON-MIL', unit: 'Swanwick Military', role: 'UK Military En-Route Tactical', freq: '135.150', band: 'FL100–FL660', type: 'MIL', na: true },
+      { code: 'LONDON-FIS', unit: 'London Information', role: 'UK Lower Airspace FIS', freq: '124.600', band: 'SFC–FL195', type: 'MIL', na: true },
+      { code: 'GUARD', unit: 'International VHF Guard', role: 'Emergency / Distress', freq: '121.500', band: 'All Levels', type: 'MIL', na: true }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE (ALWAYS INITIALIZED COMPLETELY BLANK)
+    // =========================================================================
+
+    const state = {
+      callsign: '',
+      originIcao: null,
+      destIcao: null,
+      naMode: false,
+      airportBoxesHidden: false,
+      selectedSector: null,
+      corridorSectors: [],
+      phase: 'AUTO',
+      altitudeBand: 'ALL',
+      liveActive: false,
+      liveData: null,
+      manualStepIndex: null,
+      sequence: [],
+      userLocation: null,
+      overheadAircraft: []
+    };
+
+    // =========================================================================
+    // 3. DOM REFERENCES
+    // =========================================================================
+
+    const el = {
+      locateMeBtn: document.getElementById('locateMeBtn'),
+      locateMeBtnLabel: document.getElementById('locateMeBtnLabel'),
+      callsignInput: document.getElementById('callsignInput'),
+      callsignSuggest: document.getElementById('callsignSuggest'),
+      clearCallsignBtn: document.getElementById('clearCallsignBtn'),
+      trackLiveBtn: document.getElementById('trackLiveBtn'),
+      trackLiveBtnLabel: document.getElementById('trackLiveBtnLabel'),
+      naToggleBtn: document.getElementById('naToggleBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+
+      userLocStatusPill: document.getElementById('userLocStatusPill'),
+      userLocSummaryText: document.getElementById('userLocSummaryText'),
+      detectGpsActionBtn: document.getElementById('detectGpsActionBtn'),
+      toggleManualLocBtn: document.getElementById('toggleManualLocBtn'),
+      loadOverheadBankBtn: document.getElementById('loadOverheadBankBtn'),
+      manualLocationBar: document.getElementById('manualLocationBar'),
+      manualLocQueryInput: document.getElementById('manualLocQueryInput'),
+      applyManualLocBtn: document.getElementById('applyManualLocBtn'),
+      userLocActiveGrid: document.getElementById('userLocActiveGrid'),
+      userOverheadSectorTitle: document.getElementById('userOverheadSectorTitle'),
+      userOverheadCoordsSub: document.getElementById('userOverheadCoordsSub'),
+      userBandLowFreq: document.getElementById('userBandLowFreq'),
+      userBandLowDesc: document.getElementById('userBandLowDesc'),
+      userBandMidFreq: document.getElementById('userBandMidFreq'),
+      userBandMidDesc: document.getElementById('userBandMidDesc'),
+      userBandUpperFreq: document.getElementById('userBandUpperFreq'),
+      userBandUpperDesc: document.getElementById('userBandUpperDesc'),
+      overheadPlaneCount: document.getElementById('overheadPlaneCount'),
+      refreshOverheadRadarBtn: document.getElementById('refreshOverheadRadarBtn'),
+      overheadAircraftList: document.getElementById('overheadAircraftList'),
+      inspectMySectorBtn: document.getElementById('inspectMySectorBtn'),
+      nearestAirportsList: document.getElementById('nearestAirportsList'),
+
+      userMapPinGroup: document.getElementById('userMapPinGroup'),
+      userHighHorizonRing: document.getElementById('userHighHorizonRing'),
+      userLowHorizonRing: document.getElementById('userLowHorizonRing'),
+      userPinPulseCircle: document.getElementById('userPinPulseCircle'),
+      userPinCore: document.getElementById('userPinCore'),
+      userPinLabelGroup: document.getElementById('userPinLabelGroup'),
+      userPinLabelText: document.getElementById('userPinLabelText'),
+
+      liveAcftMapPinGroup: document.getElementById('liveAcftMapPinGroup'),
+      acftPinPulseCircle: document.getElementById('acftPinPulseCircle'),
+      acftPinPlane: document.getElementById('acftPinPlane'),
+      acftPinLabelGroup: document.getElementById('acftPinLabelGroup'),
+      acftPinLabelText: document.getElementById('acftPinLabelText'),
+
+      liveTelemetryBanner: document.getElementById('liveTelemetryBanner'),
+      liveBannerCallsign: document.getElementById('liveBannerCallsign'),
+      liveBannerAircraft: document.getElementById('liveBannerAircraft'),
+      liveBannerFeed: document.getElementById('liveBannerFeed'),
+      liveBannerCoords: document.getElementById('liveBannerCoords'),
+      refreshLiveBtn: document.getElementById('refreshLiveBtn'),
+      stopLiveBtn: document.getElementById('stopLiveBtn'),
+
+      noticeDot: document.getElementById('noticeDot'),
+      noticeText: document.getElementById('noticeText'),
+
+      routeLessBanner: document.getElementById('routeLessBanner'),
+      routeLessReason: document.getElementById('routeLessReason'),
+      showAirportBoxesBtn: document.getElementById('showAirportBoxesBtn'),
+      airportSelectorsGrid: document.getElementById('airportSelectorsGrid'),
+
+      originCountrySelect: document.getElementById('originCountrySelect'),
+      originSearchInput: document.getElementById('originSearchInput'),
+      originDropdown: document.getElementById('originDropdown'),
+      originStatusLine: document.getElementById('originStatusLine'),
+      adsbDbCountBadge: document.getElementById('adsbDbCountBadge'),
+
+      destCountrySelect: document.getElementById('destCountrySelect'),
+      destSearchInput: document.getElementById('destSearchInput'),
+      destDropdown: document.getElementById('destDropdown'),
+      destStatusLine: document.getElementById('destStatusLine'),
+      adsbFreqCountBadge: document.getElementById('adsbFreqCountBadge'),
+
+      flightPhaseSelect: document.getElementById('flightPhaseSelect'),
+      altitudeBandSelect: document.getElementById('altitudeBandSelect'),
+      quickFilterInput: document.getElementById('quickFilterInput'),
+      directoryTypeSelect: document.getElementById('directoryTypeSelect'),
+      directoryTableBody: document.getElementById('directoryTableBody'),
+
+      vfoStatusBadge: document.getElementById('vfoStatusBadge'),
+      vfoSectorPill: document.getElementById('vfoSectorPill'),
+      vfoHeadline: document.getElementById('vfoHeadline'),
+      vfoSubline: document.getElementById('vfoSubline'),
+      vfoFrequencyValue: document.getElementById('vfoFrequencyValue'),
+      copyVfoBtn: document.getElementById('copyVfoBtn'),
+
+      metaUnit: document.getElementById('metaUnit'),
+      metaSector: document.getElementById('metaSector'),
+      metaBand: document.getElementById('metaBand'),
+      metaRoute: document.getElementById('metaRoute'),
+
+      resetAutoPhaseBtn: document.getElementById('resetAutoPhaseBtn'),
+      sequenceCountBadge: document.getElementById('sequenceCountBadge'),
+      handoverSequenceList: document.getElementById('handoverSequenceList'),
+
+      mapBadge: document.getElementById('mapBadge'),
+      corridorSectorCount: document.getElementById('corridorSectorCount'),
+      corridorInspectorText: document.getElementById('corridorInspectorText'),
+
+      toastBox: document.getElementById('toastBox'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    // =========================================================================
+    // 4. GEOMETRY, SECTOR RESOLUTION & MAP PROJECTION HELPERS
+    // =========================================================================
+
+    function haversineNm(lat1, lon1, lat2, lon2) {
+      const toRad = deg => (deg * Math.PI) / 180;
+      const R = 3440.065;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function compassBearing(lat1, lon1, lat2, lon2) {
+      const toRad = deg => (deg * Math.PI) / 180;
+      const toDeg = rad => (rad * 180) / Math.PI;
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x =
+        Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+        Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      const brng = (toDeg(Math.atan2(y, x)) + 360) % 360;
+      const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+      return `${Math.round(brng)}° ${dirs[Math.round(brng / 22.5) % 16]}`;
+    }
+
+    function isWithinUkAirspace(lat, lon) {
+      return lat >= 49.0 && lat <= 61.5 && lon >= -9.0 && lon <= 3.0;
+    }
+
+    function projectUkCoordsToSvg(lat, lon) {
+      // Map UK lat [49.8 .. 60.2] -> y [425 .. 48], lon [-7.5 .. 2.2] -> x [42 .. 308]
+      const normX = (lon - -7.5) / (2.2 - -7.5);
+      const normY = (60.2 - lat) / (60.2 - 49.8);
+      const x = Math.max(30, Math.min(330, 42 + normX * 266));
+      const y = Math.max(38, Math.min(435, 48 + normY * 377));
+      return { x, y };
+    }
+
+    function resolveUkSectorForCoords(lat, lon) {
+      if (!isWithinUkAirspace(lat, lon)) return null;
+
+      // Explicit boundary refinement for Wales / Brecon / Severn Estuary (S4)
+      if (lat >= 51.25 && lat <= 52.75 && lon >= -5.3 && lon <= -2.3) {
+        return UK_SECTORS.S4;
+      }
+
+      let bestCode = 'S5';
+      let bestDist = Infinity;
+      Object.values(UK_SECTORS).forEach(sec => {
+        const d = haversineNm(lat, lon, sec.lat, sec.lon);
+        if (d < bestDist) {
+          bestDist = d;
+          bestCode = sec.code;
+        }
+      });
+      return UK_SECTORS[bestCode] || UK_SECTORS.S5;
+    }
+
+    function getNearestAirfieldToCoords(lat, lon) {
+      let nearest = null;
+      let minNm = Infinity;
+      AIRPORTS_DB.forEach(ap => {
+        if (ap.icao === 'NA' || typeof ap.lat !== 'number' || typeof ap.lon !== 'number') return;
+        const d = haversineNm(lat, lon, ap.lat, ap.lon);
+        if (d < minNm) {
+          minNm = d;
+          nearest = ap;
+        }
+      });
+      return nearest ? { airport: nearest, distNm: minNm } : null;
+    }
+
+    function computeCorridorSectors(originAp, destAp) {
+      const sectors = [];
+      if (originAp && originAp.sector && UK_SECTORS[originAp.sector]) {
+        sectors.push(originAp.sector);
+      }
+      if (
+        originAp &&
+        destAp &&
+        typeof originAp.lat === 'number' &&
+        typeof destAp.lat === 'number' &&
+        originAp.icao !== destAp.icao
+      ) {
+        const steps = 6;
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const lat = originAp.lat + (destAp.lat - originAp.lat) * t;
+          const lon = originAp.lon + (destAp.lon - originAp.lon) * t;
+          const sec = resolveUkSectorForCoords(lat, lon);
+          if (sec && !sectors.includes(sec.code)) {
+            sectors.push(sec.code);
+          }
+        }
+      }
+      if (destAp && destAp.sector && UK_SECTORS[destAp.sector] && !sectors.includes(destAp.sector)) {
+        sectors.push(destAp.sector);
+      }
+      return sectors;
+    }
+
+    // =========================================================================
+    // 5. GLOBAL ADS-B AIRPORT DATABASE & DROPDOWN SELECTORS
+    // =========================================================================
+
+    function resolveAirportChannels(ap) {
+      if (ap.channels && ap.channels.length > 0) return ap.channels;
+      const cached = GLOBAL_FREQS_BY_ICAO.get(ap.icao);
+      if (cached && cached.length > 0) {
+        ap.channels = cached;
+        return cached;
+      }
+      const sec = resolveUkSectorForCoords(ap.lat, ap.lon);
+      if (sec) {
+        return [
+          { phase: 'DELIVERY_TWR', unit: `${ap.name} Radio/TWR`, role: 'Aerodrome / A/G VHF', freq: sec.lowFreq, band: 'SFC–3,000 ft' },
+          { phase: 'ENROUTE', unit: sec.unit, role: sec.name, freq: sec.freq, band: sec.band }
+        ];
+      }
+      return [
+        { phase: 'DELIVERY_TWR', unit: `${ap.name} Tower`, role: 'Aerodrome Control (Ref)', freq: '118.100', band: 'SFC–3,000 ft' },
+        { phase: 'APPROACH', unit: `${ap.city || ap.name} Approach`, role: 'Terminal Radar (Ref)', freq: '121.300', band: '3,000 ft–FL150' }
+      ];
+    }
+
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(cur);
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      result.push(cur);
+      return result;
+    }
+
+    async function loadGlobalAdsbAirports() {
+      try {
+        const [airportsResp, freqsResp] = await Promise.allSettled([
+          fetch('https://davidmegginson.github.io/ourairports-data/airports.csv'),
+          fetch('https://davidmegginson.github.io/ourairports-data/airport-frequencies.csv')
+        ]);
+
+        if (freqsResp.status === 'fulfilled' && freqsResp.value.ok) {
+          const freqText = await freqsResp.value.text();
+          const lines = freqText.split(/\r?\n/);
+          for (let i = 1; i < lines.length; i++) {
+            if (!lines[i]) continue;
+            const cols = parseCsvLine(lines[i]);
+            const ident = (cols[2] || '').trim().toUpperCase();
+            const type = (cols[3] || '').trim().toUpperCase();
+            const desc = (cols[4] || '').trim();
+            const freqMhz = parseFloat(cols[5]);
+            if (!ident || isNaN(freqMhz) || freqMhz < 118 || freqMhz > 137) continue;
+
+            const phase =
+              type.includes('TWR') || type.includes('GND') || type.includes('DEL') || type.includes('ATIS') || type.includes('AFIS')
+                ? 'DELIVERY_TWR'
+                : type.includes('APP') || type.includes('DEP') || type.includes('RAD')
+                ? 'APPROACH'
+                : 'ENROUTE';
+
+            if (!GLOBAL_FREQS_BY_ICAO.has(ident)) GLOBAL_FREQS_BY_ICAO.set(ident, []);
+            const list = GLOBAL_FREQS_BY_ICAO.get(ident);
+            if (list.length < 4) {
+              list.push({
+                phase,
+                unit: `${ident} ${type || 'VHF'}`,
+                role: desc || type || 'Airband VHF',
+                freq: freqMhz.toFixed(3),
+                band: phase === 'DELIVERY_TWR' ? 'SFC–3,000 ft' : 'Terminal / En-Route'
+              });
+            }
+          }
+          el.adsbFreqCountBadge.textContent = `${GLOBAL_FREQS_BY_ICAO.size.toLocaleString()} VHF airfields`;
+        }
+
+        if (airportsResp.status === 'fulfilled' && airportsResp.value.ok) {
+          const apText = await airportsResp.value.text();
+          const lines = apText.split(/\r?\n/);
+          const countrySet = new Set(Object.keys(COUNTRIES_MAP));
+          let added = 0;
+
+          for (let i = 1; i < lines.length; i++) {
+            if (!lines[i]) continue;
+            const cols = parseCsvLine(lines[i]);
+            const ident = (cols[1] || '').trim().toUpperCase();
+            const type = (cols[2] || '').trim();
+            const name = (cols[3] || '').trim();
+            const lat = parseFloat(cols[4]);
+            const lon = parseFloat(cols[5]);
+            const isoCountry = (cols[8] || '').trim().toUpperCase();
+            const municipality = (cols[10] || '').trim();
+            const iata = (cols[13] || '').trim().toUpperCase();
+
+            if (!ident || type === 'closed' || isNaN(lat) || isNaN(lon)) continue;
+            if (AIRPORTS_BY_ICAO.has(ident)) continue;
+
+            const sec = resolveUkSectorForCoords(lat, lon);
+            const apObj = {
+              icao: ident,
+              iata: iata || '',
+              name: name || ident,
+              city: municipality || isoCountry,
+              countryCode: isoCountry || 'XX',
+              countryName: COUNTRIES_MAP[isoCountry] || isoCountry || 'Other',
+              sector: sec ? sec.code : null,
+              lat,
+              lon,
+              channels: GLOBAL_FREQS_BY_ICAO.get(ident) || null
+            };
+            AIRPORTS_DB.push(apObj);
+            AIRPORTS_BY_ICAO.set(ident, apObj);
+            if (isoCountry) countrySet.add(isoCountry);
+            added++;
+          }
+
+          const sortedCountries = Array.from(countrySet).sort((a, b) =>
+            (COUNTRIES_MAP[a] || a).localeCompare(COUNTRIES_MAP[b] || b)
+          );
+          const optionsHtml =
+            `<option value="ALL" selected>All Countries (${AIRPORTS_DB.length.toLocaleString()})</option>` +
+            sortedCountries
+              .map(cc => `<option value="${cc}">${COUNTRIES_MAP[cc] || cc} (${cc})</option>`)
+              .join('');
+          el.originCountrySelect.innerHTML = optionsHtml;
+          el.destCountrySelect.innerHTML = optionsHtml;
+          el.adsbDbCountBadge.textContent = `${AIRPORTS_DB.length.toLocaleString()} ADS-B airfields`;
+        } else {
+          el.adsbDbCountBadge.textContent = `${AIRPORTS_DB.length} airfields ready`;
+        }
+      } catch (err) {
+        el.adsbDbCountBadge.textContent = `${AIRPORTS_DB.length} airfields ready`;
+      }
+    }
+
+    function populateAirportDropdown(side) {
+      const inputEl = side === 'origin' ? el.originSearchInput : el.destSearchInput;
+      const countryEl = side === 'origin' ? el.originCountrySelect : el.destCountrySelect;
+      const dropdownEl = side === 'origin' ? el.originDropdown : el.destDropdown;
+
+      const query = inputEl.value.trim().toLowerCase();
+      const country = countryEl.value;
+
+      const matches = [];
+      // Always keep N/A at the top when matching or empty
+      const naItem = AIRPORTS_BY_ICAO.get('NA');
+      if (naItem && (!query || 'n/a'.includes(query) || 'military'.includes(query) || 'helicopter'.includes(query))) {
+        matches.push(naItem);
+      }
+
+      for (let i = 0; i < AIRPORTS_DB.length; i++) {
+        const ap = AIRPORTS_DB[i];
+        if (ap.icao === 'NA') continue;
+        if (country !== 'ALL' && ap.countryCode !== country) continue;
+        if (query) {
+          const hay = `${ap.icao} ${ap.iata} ${ap.name} ${ap.city}`.toLowerCase();
+          if (!hay.includes(query)) continue;
+        }
+        matches.push(ap);
+        if (matches.length >= 45) break;
+      }
+
+      if (matches.length === 0) {
+        dropdownEl.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-500">No matching airfields found.</div>`;
+      } else {
+        dropdownEl.innerHTML = matches
+          .map(
+            ap => `
+            <button
+              type="button"
+              data-side="${side}"
+              data-icao="${ap.icao}"
+              class="airport-choice-btn w-full text-left px-3 py-2 hover:bg-[#162033] transition flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-100 truncate">
+                  <span class="font-mono-tech text-amber-400">${ap.icao}</span>${ap.iata ? ` <span class="font-mono-tech text-slate-400">(${ap.iata})</span>` : ''} — ${ap.name}
+                </div>
+                <div class="text-[11px] text-slate-400 truncate">${ap.city} • ${ap.countryName}</div>
+              </div>
+              <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">
+                ${ap.sector || ap.countryCode}
+              </span>
+            </button>
+          `
+          )
+          .join('');
+      }
+
+      dropdownEl.classList.remove('hidden');
+      dropdownEl.querySelectorAll('.airport-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chooseAirport(btn.dataset.side, btn.dataset.icao);
+        });
+      });
+    }
+
+    function chooseAirport(side, icao) {
+      const ap = AIRPORTS_BY_ICAO.get(icao);
+      if (!ap) return;
+
+      if (icao === 'NA') {
+        enableNaMode('N/A selected — Coming From / Going To airport boxes hidden.');
+        return;
+      }
+
+      state.naMode = false;
+      state.manualStepIndex = null;
+      setAirportBoxesVisibility(false);
+
+      if (side === 'origin') {
+        state.originIcao = ap.icao;
+        el.originSearchInput.value = `${ap.icao}${ap.iata ? ` (${ap.iata})` : ''} — ${ap.name}`;
+        el.originDropdown.classList.add('hidden');
+        const ch = resolveAirportChannels(ap)[0];
+        el.originStatusLine.textContent = `${ap.icao} • ${ch ? ch.freq + ' MHz' : ap.countryCode}`;
+        el.originStatusLine.className = 'text-[11px] font-mono-tech text-sky-400 truncate';
+      } else {
+        state.destIcao = ap.icao;
+        el.destSearchInput.value = `${ap.icao}${ap.iata ? ` (${ap.iata})` : ''} — ${ap.name}`;
+        el.destDropdown.classList.add('hidden');
+        const ch = resolveAirportChannels(ap)[0];
+        el.destStatusLine.textContent = `${ap.icao} • ${ch ? ch.freq + ' MHz' : ap.countryCode}`;
+        el.destStatusLine.className = 'text-[11px] font-mono-tech text-emerald-400 truncate';
+      }
+
+      const origAp = state.originIcao ? AIRPORTS_BY_ICAO.get(state.originIcao) : null;
+      const destAp = state.destIcao ? AIRPORTS_BY_ICAO.get(state.destIcao) : null;
+      state.corridorSectors = computeCorridorSectors(origAp, destAp);
+      if (state.corridorSectors.length > 0 && !state.selectedSector) {
+        state.selectedSector = state.corridorSectors[0];
+      }
+
+      updateMapVisuals();
+      renderOutput();
+    }
+
+    // =========================================================================
+    // 6. ROUTE-LESS / N/A MODE & BLANK RESET LOGIC
+    // =========================================================================
+
+    function isRouteLessCallsign(cs) {
+      const clean = (cs || '').trim().toUpperCase();
+      if (!clean) return false;
+      return /^(RRR|RRF|ASCOT|SHF|HLE|HELIMED|UKP|NPAS|CG|SRG|NATO|NAF|MC|RCH|CNV|DUKE|VIPER)/.test(clean);
+    }
+
+    function setAirportBoxesVisibility(hideBoxes) {
+      state.airportBoxesHidden = hideBoxes;
+      if (hideBoxes) {
+        el.airportSelectorsGrid.classList.add('hidden');
+        el.routeLessBanner.classList.remove('hidden');
+      } else {
+        el.airportSelectorsGrid.classList.remove('hidden');
+        el.routeLessBanner.classList.add('hidden');
+      }
+    }
+
+    function enableNaMode(reasonText) {
+      state.naMode = true;
+      state.originIcao = 'NA';
+      state.destIcao = 'NA';
+      el.originDropdown.classList.add('hidden');
+      el.destDropdown.classList.add('hidden');
+      el.routeLessReason.textContent = reasonText || 'Airport boxes hidden for route-less / live / military flight operations.';
+      el.naToggleBtn.className = 'px-3.5 py-2.5 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/50 text-xs font-bold whitespace-nowrap transition cursor-pointer';
+      setAirportBoxesVisibility(true);
+      updateMapVisuals();
+      renderOutput();
+    }
+
+    function clearStaleAirportsForLiveCallsign() {
+      if (state.originIcao && state.originIcao !== 'NA') {
+        state.originIcao = null;
+        el.originSearchInput.value = '';
+        el.originStatusLine.textContent = 'Cleared for live callsign lookup';
+        el.originStatusLine.className = 'text-[11px] font-mono-tech text-slate-500 truncate';
+      }
+      if (state.destIcao && state.destIcao !== 'NA') {
+        state.destIcao = null;
+        el.destSearchInput.value = '';
+        el.destStatusLine.textContent = 'Cleared for live callsign lookup';
+        el.destStatusLine.className = 'text-[11px] font-mono-tech text-slate-500 truncate';
+      }
+    }
+
+    function resetAllToBlank(showNotification = false) {
+      stopLiveRefresh();
+      liveQuerySeq++;
+      state.callsign = '';
+      state.originIcao = null;
+      state.destIcao = null;
+      state.naMode = false;
+      state.airportBoxesHidden = false;
+      state.selectedSector = null;
+      state.corridorSectors = [];
+      state.phase = 'AUTO';
+      state.altitudeBand = 'ALL';
+      state.liveActive = false;
+      state.liveData = null;
+      state.manualStepIndex = null;
+      state.sequence = [];
+
+      el.callsignInput.value = '';
+      el.clearCallsignBtn.classList.add('hidden');
+      el.resetAutoPhaseBtn.classList.add('hidden');
+      el.originSearchInput.value = '';
+      el.destSearchInput.value = '';
+      el.originDropdown.classList.add('hidden');
+      el.destDropdown.classList.add('hidden');
+      el.originStatusLine.textContent = 'No origin airport selected';
+      el.originStatusLine.className = 'text-[11px] font-mono-tech text-slate-500 truncate';
+      el.destStatusLine.textContent = 'No destination airport selected';
+      el.destStatusLine.className = 'text-[11px] font-mono-tech text-slate-500 truncate';
+      el.flightPhaseSelect.value = 'AUTO';
+      el.altitudeBandSelect.value = 'ALL';
+      el.quickFilterInput.value = '';
+      el.directoryTypeSelect.value = 'ALL';
+      el.liveTelemetryBanner.classList.add('hidden');
+      el.naToggleBtn.className = 'px-3.5 py-2.5 rounded-xl bg-[#162033] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold whitespace-nowrap transition cursor-pointer';
+
+      setAirportBoxesVisibility(false);
+      updateLiveAircraftMapPin();
+      updateMapVisuals();
+      renderOutput();
+      renderDirectory();
+
+      el.noticeDot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
+      el.noticeText.textContent = 'Standby mode — nothing selected. Enter a callsign/hex ID, pick airports, click My Location, or choose a preset route below.';
+
+      if (showNotification) {
+        showToast('All selections cleared and reset to standby.');
+      }
+    }
+
+    // =========================================================================
+    // 7. USER GEOLOCATION, OVERHEAD RADAR (35 NM) & VHF HORIZON
+    // =========================================================================
+
+    function updateUserMapPin() {
+      if (!state.userLocation) {
+        el.userMapPinGroup.classList.add('hidden');
+        return;
+      }
+      const { lat, lon, label, sector } = state.userLocation;
+      if (!isWithinUkAirspace(lat, lon)) {
+        el.userMapPinGroup.classList.add('hidden');
+        return;
+      }
+      const pt = projectUkCoordsToSvg(lat, lon);
+      el.userHighHorizonRing.setAttribute('cx', pt.x.toFixed(1));
+      el.userHighHorizonRing.setAttribute('cy', pt.y.toFixed(1));
+      el.userLowHorizonRing.setAttribute('cx', pt.x.toFixed(1));
+      el.userLowHorizonRing.setAttribute('cy', pt.y.toFixed(1));
+      el.userPinPulseCircle.setAttribute('cx', pt.x.toFixed(1));
+      el.userPinPulseCircle.setAttribute('cy', pt.y.toFixed(1));
+      el.userPinCore.setAttribute('cx', pt.x.toFixed(1));
+      el.userPinCore.setAttribute('cy', pt.y.toFixed(1));
+
+      const labelY = pt.y < 68 ? pt.y + 22 : pt.y - 16;
+      el.userPinLabelGroup.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${labelY.toFixed(1)})`);
+      el.userPinLabelText.textContent = sector ? `YOU • ${sector.code}` : (label || 'YOU ARE HERE').slice(0, 14).toUpperCase();
+      el.userMapPinGroup.classList.remove('hidden');
+    }
+
+    function applyResolvedUserLocation(lat, lon, sourceLabel) {
+      const sector = resolveUkSectorForCoords(lat, lon);
+      state.userLocation = { lat, lon, label: sourceLabel, sector };
+
+      el.locateMeBtnLabel.textContent = sector ? `Pinned (${sector.code})` : 'Located';
+      el.userLocStatusPill.textContent = sector ? `OVERHEAD SECTOR: ${sector.code}` : 'LOCATION PINNED';
+      el.userLocStatusPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+      el.userLocSummaryText.textContent = `Pinned at ${lat.toFixed(4)}°, ${lon.toFixed(4)}° (${sourceLabel}). Showing active overhead frequencies, 35 NM live traffic & VHF reception horizon.`;
+      el.userLocActiveGrid.classList.remove('hidden');
+      el.loadOverheadBankBtn.classList.remove('hidden');
+
+      el.userOverheadCoordsSub.textContent = `${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E • ${sourceLabel}`;
+      if (sector) {
+        el.userOverheadSectorTitle.textContent = `${sector.code} — ${sector.unit}`;
+        el.userBandLowFreq.textContent = `${sector.lowFreq} MHz`;
+        el.userBandLowDesc.textContent = `${sector.name} (Low/TMA)`;
+        el.userBandMidFreq.textContent = `${sector.freq} MHz`;
+        el.userBandMidDesc.textContent = `${sector.name} (Main ACC)`;
+        el.userBandUpperFreq.textContent = `${sector.upperFreq} MHz`;
+        el.userBandUpperDesc.textContent = `${sector.name} (Upper ACC)`;
+      } else {
+        el.userOverheadSectorTitle.textContent = 'Outside UK FIR (EGTT/EGPX)';
+        el.userBandLowFreq.textContent = '118.100 MHz';
+        el.userBandMidFreq.textContent = '121.500 MHz';
+        el.userBandUpperFreq.textContent = '127.650 MHz';
+      }
+
+      renderNearestAirportsVhfHorizon(lat, lon);
+      updateUserMapPin();
+      updateMapVisuals();
+      fetchOverheadAircraftRadar(lat, lon);
+    }
+
+    function renderNearestAirportsVhfHorizon(lat, lon) {
+      const ranked = [];
+      AIRPORTS_DB.forEach(ap => {
+        if (ap.icao === 'NA' || typeof ap.lat !== 'number' || typeof ap.lon !== 'number') return;
+        const d = haversineNm(lat, lon, ap.lat, ap.lon);
+        if (d <= 140) {
+          ranked.push({ ap, distNm: d });
+        }
+      });
+      ranked.sort((a, b) => a.distNm - b.distNm);
+      const top4 = ranked.slice(0, 4);
+
+      if (top4.length === 0) {
+        el.nearestAirportsList.innerHTML = `<div class="text-xs text-slate-500 py-3 text-center">No indexed airfields within 140 NM.</div>`;
+        return;
+      }
+
+      el.nearestAirportsList.innerHTML = top4
+        .map(({ ap, distNm }) => {
+          const channels = resolveAirportChannels(ap);
+          const primary = channels[0];
+          // Minimum aircraft altitude (ft) required for VHF line-of-sight: d ≈ 1.23 * sqrt(h) => h ≈ (d / 1.23)^2
+          const minAltFt = Math.max(500, Math.round(Math.pow(distNm / 1.23, 2) / 100) * 100);
+          const groundRx = distNm <= 18 ? 'Ground / Tower Rx Likely' : `Aircraft Rx ≥ ${minAltFt.toLocaleString()} ft`;
+          return `
+            <div class="rounded-xl bg-[#101726] border border-slate-800 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-100 truncate">
+                  <span class="font-mono-tech text-emerald-400">${ap.icao}</span> • ${ap.name}
+                </div>
+                <div class="text-[11px] text-slate-400 font-mono-tech mt-0.5">
+                  ${distNm.toFixed(1)} NM • ${groundRx}
+                </div>
+              </div>
+              <button
+                type="button"
+                data-near-icao="${ap.icao}"
+                class="near-ap-tune-btn px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-mono-tech text-[11px] font-semibold shrink-0 transition cursor-pointer"
+              >
+                ${primary ? primary.freq : 'Tune'}
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      el.nearestAirportsList.querySelectorAll('.near-ap-tune-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chooseAirport('origin', btn.dataset.nearIcao);
+        });
+      });
+    }
+
+    async function fetchOverheadAircraftRadar(lat, lon) {
+      el.overheadAircraftList.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center animate-pulse">Scanning live ADS-B traffic within 35 NM...</div>`;
+      let acList = [];
+      try {
+        const resp = await fetch(`/api/adsb/point?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&dist=35`);
+        if (resp.ok) {
+          const data = await resp.json();
+          const raw = data.ac || data.aircraft || [];
+          if (Array.isArray(raw)) {
+            acList = raw.filter(a => typeof a.lat === 'number' && typeof a.lon === 'number');
+          }
+        }
+      } catch (e) {
+        // Leave the list empty if the ADS-B proxy is unreachable
+      }
+
+      const enriched = acList
+        .map(ac => {
+          const distNm = haversineNm(lat, lon, ac.lat, ac.lon);
+          const brg = compassBearing(lat, lon, ac.lat, ac.lon);
+          const altRaw = ac.alt_baro === 'ground' ? 0 : Number(ac.alt_baro || ac.alt_geom || 0);
+          const sec = resolveUkSectorForCoords(ac.lat, ac.lon);
+          const matchedFreq = sec
+            ? altRaw < 19500
+              ? sec.lowFreq
+              : altRaw > 28500
+              ? sec.upperFreq
+              : sec.freq
+            : '124.600';
+          const cs = (ac.flight || ac.r || ac.hex || 'UNKNOWN').trim().toUpperCase();
+          return {
+            cs,
+            hex: (ac.hex || '').toUpperCase(),
+            type: ac.t || 'ACFT',
+            altFt: altRaw,
+            distNm,
+            brg,
+            matchedFreq,
+            sectorCode: sec ? sec.code : 'FIS'
+          };
+        })
+        .sort((a, b) => a.distNm - b.distNm);
+
+      state.overheadAircraft = enriched;
+      el.overheadPlaneCount.textContent = `${enriched.length} aircraft`;
+
+      if (enriched.length === 0) {
+        el.overheadAircraftList.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">No airborne ADS-B targets detected within 35 NM right now.</div>`;
+        return;
+      }
+
+      el.overheadAircraftList.innerHTML = enriched
+        .slice(0, 15)
+        .map(
+          item => `
+          <div class="rounded-xl bg-[#101726] border border-slate-800 p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-mono-tech font-bold text-xs text-sky-300">${item.cs}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono-tech text-[10px] text-slate-300">${item.type}</span>
+                <span class="font-mono-tech text-[11px] text-amber-400 font-semibold">${item.matchedFreq} MHz (${item.sectorCode})</span>
+              </div>
+              <div class="text-[11px] font-mono-tech text-slate-400 mt-0.5">
+                ${item.distNm.toFixed(1)} NM (${item.brg}) • ${item.altFt > 0 ? item.altFt.toLocaleString() + ' ft' : 'GND'}
+              </div>
+            </div>
+            <button
+              type="button"
+              data-track-cs="${item.cs}"
+              class="overhead-track-btn px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-[11px] font-semibold shrink-0 transition cursor-pointer"
+            >
+              Tune &amp; Track
+            </button>
+          </div>
+        `
+        )
+        .join('');
+
+      el.overheadAircraftList.querySelectorAll('.overhead-track-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetCs = btn.dataset.trackCs;
+          state.callsign = targetCs;
+          el.callsignInput.value = targetCs;
+          el.clearCallsignBtn.classList.remove('hidden');
+          clearStaleAirportsForLiveCallsign();
+          runLiveTrack(false);
+        });
+      });
+    }
+
+    function loadOverheadScannerBank() {
+      if (!state.userLocation) return;
+      const { lat, lon, sector } = state.userLocation;
+      const seq = [];
+      if (sector) {
+        seq.push({
+          step: 1,
+          phase: 'OVERHEAD LOW',
+          unit: sector.unit,
+          role: `${sector.name} — Low / TMA Band`,
+          freq: sector.lowFreq,
+          band: 'SFC–FL195',
+          active: true
+        });
+        seq.push({
+          step: 2,
+          phase: 'OVERHEAD ACC',
+          unit: sector.unit,
+          role: `${sector.name} — Main En-Route Sector`,
+          freq: sector.freq,
+          band: sector.band,
+          active: false
+        });
+        seq.push({
+          step: 3,
+          phase: 'OVERHEAD UPPER',
+          unit: sector.unit,
+          role: `${sector.name} — Upper Airspace`,
+          freq: sector.upperFreq,
+          band: 'FL285–FL660',
+          active: false
+        });
+      }
+      const near = getNearestAirfieldToCoords(lat, lon);
+      if (near) {
+        resolveAirportChannels(near.airport).forEach((ch, idx) => {
+          seq.push({
+            step: seq.length + 1,
+            phase: `NEAREST (${near.distNm.toFixed(0)} NM)`,
+            unit: ch.unit,
+            role: `${near.airport.icao} — ${ch.role}`,
+            freq: ch.freq,
+            band: ch.band,
+            active: idx === 0 && !sector
+          });
+        });
+      }
+      seq.push({
+        step: seq.length + 1,
+        phase: 'UK FIS',
+        unit: 'London Information',
+        role: 'Lower Airspace Flight Information Service',
+        freq: '124.600',
+        band: 'SFC–FL195',
+        active: false
+      });
+
+      state.sequence = seq;
+      if (sector) {
+        state.selectedSector = sector.code;
+        state.corridorSectors = [sector.code];
+        updateMapVisuals();
+      }
+      renderSequenceList(seq);
+      if (seq[0]) {
+        updateVfoDisplay(
+          seq[0].freq,
+          'LOCAL SCANNER BANK',
+          sector ? `${sector.code} OVERHEAD` : 'LOCAL VHF',
+          `Local Overhead Scanner Bank (${state.userLocation.label})`,
+          'Loaded overhead ACC bands & nearest airfield frequencies into VFO.',
+          seq[0].unit,
+          sector ? sector.code : 'LOCAL',
+          seq[0].band,
+          'Local Monitor'
+        );
+      }
+      showToast('Loaded overhead scanner bank into VFO & handover list.');
+    }
+
+    async function detectUserLocation() {
+      el.locateMeBtnLabel.textContent = 'Locating...';
+      el.noticeDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0';
+      el.noticeText.textContent = 'Requesting GPS / browser location to determine your overhead UK ACC sector...';
+
+      const fallbackIpLocate = async () => {
+        try {
+          const resp = await fetch('https://ipapi.co/json/');
+          if (resp.ok) {
+            const d = await resp.json();
+            if (typeof d.latitude === 'number' && typeof d.longitude === 'number') {
+              applyResolvedUserLocation(d.latitude, d.longitude, `${d.city || 'IP Location'}, ${d.country_code || ''}`);
+              showToast(`Pinned approximate IP location: ${d.city || 'Detected'}.`);
+              return;
+            }
+          }
+        } catch (e) {
+          // Ignore network error
+        }
+        el.locateMeBtnLabel.textContent = 'My Location';
+        el.manualLocationBar.classList.remove('hidden');
+        el.manualLocQueryInput.focus();
+        showToast('GPS unavailable — enter your town, airport ICAO, or coordinates manually.');
+      };
+
+      if (!navigator.geolocation) {
+        await fallbackIpLocate();
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          applyResolvedUserLocation(pos.coords.latitude, pos.coords.longitude, 'Browser GPS Fix');
+          showToast('GPS position pinned on UK ACC Sector Map.');
+        },
+        async () => {
+          await fallbackIpLocate();
+        },
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 }
+      );
+    }
+
+    async function applyManualLocationQuery() {
+      const raw = el.manualLocQueryInput.value.trim();
+      if (!raw) return;
+
+      // 1. Direct lat, lon pair
+      const coordMatch = raw.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+      if (coordMatch) {
+        const lat = parseFloat(coordMatch[1]);
+        const lon = parseFloat(coordMatch[2]);
+        if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+          applyResolvedUserLocation(lat, lon, 'Manual Coordinates');
+          el.manualLocationBar.classList.add('hidden');
+          return;
+        }
+      }
+
+      // 2. Match airport ICAO / IATA / Name in AIRPORTS_DB
+      const upper = raw.toUpperCase();
+      const exactAp =
+        AIRPORTS_BY_ICAO.get(upper) ||
+        AIRPORTS_DB.find(
+          a => a.icao !== 'NA' && (a.iata === upper || a.city.toLowerCase() === raw.toLowerCase() || a.name.toLowerCase().includes(raw.toLowerCase()))
+        );
+      if (exactAp && typeof exactAp.lat === 'number') {
+        applyResolvedUserLocation(exactAp.lat, exactAp.lon, `${exactAp.icao} — ${exactAp.name}`);
+        el.manualLocationBar.classList.add('hidden');
+        return;
+      }
+
+      // 3. Geocode town / postcode via OpenStreetMap Nominatim
+      try {
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(raw)}`);
+        if (resp.ok) {
+          const results = await resp.json();
+          if (results && results[0]) {
+            applyResolvedUserLocation(parseFloat(results[0].lat), parseFloat(results[0].lon), results[0].display_name.split(',')[0]);
+            el.manualLocationBar.classList.add('hidden');
+            return;
+          }
+        }
+      } catch (e) {
+        // Fallback message below
+      }
+
+      showToast(`Could not locate "${raw}". Try an ICAO code (e.g. EGGD) or lat, lon.`);
+    }
+
+    // =========================================================================
+    // 8. LIVE MULTI-FEED ADS-B CALLSIGN / HEX TRACKING & VFO RENDERING
+    // =========================================================================
+
+    let autoTrackDebounceTimer = null;
+    let liveQuerySeq = 0;
+    let liveRefreshTimer = null;
+    let lastRouteLookupMs = 0;
+    const LIVE_REFRESH_MS = 8000;
+
+    // Re-fetch the locked aircraft every few seconds so position, sector and frequency follow it
+    function startLiveRefresh() {
+      stopLiveRefresh();
+      liveRefreshTimer = setInterval(() => {
+        if (!state.liveActive) { stopLiveRefresh(); return; }
+        runLiveTrack(true, true);
+      }, LIVE_REFRESH_MS);
+    }
+
+    function stopLiveRefresh() {
+      if (liveRefreshTimer) {
+        clearInterval(liveRefreshTimer);
+        liveRefreshTimer = null;
+      }
+    }
+
+    function updateLiveAircraftMapPin() {
+      if (!state.liveActive || !state.liveData || typeof state.liveData.lat !== 'number' || typeof state.liveData.lon !== 'number') {
+        el.liveAcftMapPinGroup.classList.add('hidden');
+        return;
+      }
+      const { lat, lon, callsign } = state.liveData;
+      if (!isWithinUkAirspace(lat, lon)) {
+        el.liveAcftMapPinGroup.classList.add('hidden');
+        return;
+      }
+      const pt = projectUkCoordsToSvg(lat, lon);
+      el.acftPinPulseCircle.setAttribute('cx', pt.x.toFixed(1));
+      el.acftPinPulseCircle.setAttribute('cy', pt.y.toFixed(1));
+      el.acftPinPlane.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${Math.round(Number(state.liveData.trackDeg) || 0)})`);
+
+      const labelY = pt.y < 68 ? pt.y + 22 : pt.y - 16;
+      el.acftPinLabelGroup.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${labelY.toFixed(1)})`);
+      el.acftPinLabelText.textContent = (callsign || 'LIVE ACFT').slice(0, 12).toUpperCase();
+      el.liveAcftMapPinGroup.classList.remove('hidden');
+    }
+
+    function updateMapVisuals() {
+      document.querySelectorAll('.sector-poly').forEach(poly => {
+        const code = poly.dataset.sector;
+        poly.classList.remove('sector-active', 'sector-corridor', 'sector-user-home');
+        if (state.userLocation && state.userLocation.sector && state.userLocation.sector.code === code) {
+          poly.classList.add('sector-user-home');
+        }
+        if (state.corridorSectors.includes(code)) {
+          poly.classList.add('sector-corridor');
+        }
+        if (state.selectedSector === code) {
+          poly.classList.add('sector-active');
+        }
+      });
+
+      if (state.selectedSector && UK_SECTORS[state.selectedSector]) {
+        const sec = UK_SECTORS[state.selectedSector];
+        el.mapBadge.textContent = `${sec.code} • ${sec.freq} MHz`;
+        el.mapBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-mono-tech bg-amber-400/15 text-amber-300 border border-amber-400/40';
+      } else {
+        el.mapBadge.textContent = 'No Sector';
+        el.mapBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-mono-tech bg-[#080c14] text-slate-400 border border-slate-800';
+      }
+
+      el.corridorSectorCount.textContent = `${state.corridorSectors.length} sector${state.corridorSectors.length === 1 ? '' : 's'}`;
+      if (state.corridorSectors.length > 0) {
+        const list = state.corridorSectors
+          .filter(c => UK_SECTORS[c])
+          .map(c => `${c} (${UK_SECTORS[c].freq} MHz)`)
+          .join(' → ');
+        el.corridorInspectorText.textContent = `Active UK ACC Corridor: ${list}`;
+      } else {
+        el.corridorInspectorText.textContent = 'Click any sector on the map or select a route to inspect active ACC control frequencies.';
+      }
+    }
+
+    async function runLiveTrack(isSilent = false, isRefresh = false) {
+      const rawQuery = el.callsignInput.value.trim().toUpperCase();
+      if (!rawQuery) {
+        if (!isSilent) showToast('Enter a flight callsign, registration, or 6-hex ICAO ID first.');
+        return;
+      }
+
+      const seqId = ++liveQuerySeq;
+      if (!isRefresh) {
+        el.trackLiveBtnLabel.textContent = 'Tracking...';
+        clearStaleAirportsForLiveCallsign();
+      }
+
+      // Live ADS-B lookups go through this site's /api/adsb proxy: the public feeds block
+      // direct browser requests (no CORS) and some now reject anonymous traffic outright.
+      const lookupQuery = rawQuery.replace(/\s+/g, '');
+      let foundAc = null;
+      let feedName = 'ADS-B LIVE';
+      let feedError = null;
+
+      try {
+        const resp = await fetch(`/api/adsb/track?q=${encodeURIComponent(lookupQuery)}`);
+        const json = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          feedError = json.error || `ADS-B lookup failed (HTTP ${resp.status}).`;
+        } else {
+          const list = Array.isArray(json.ac) ? json.ac : [];
+          foundAc = list.find(a => typeof a.lat === 'number' && typeof a.lon === 'number') || list[0] || null;
+          if (json.feed) feedName = json.feed;
+        }
+      } catch (e) {
+        feedError = 'Could not reach the ADS-B service — check your connection.';
+      }
+
+      if (seqId !== liveQuerySeq) return;
+      el.trackLiveBtnLabel.textContent = 'Track Live';
+
+      if (!foundAc || typeof foundAc.lat !== 'number' || typeof foundAc.lon !== 'number') {
+        el.noticeDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        if (isRefresh && state.liveActive) {
+          // Keep the lock during brief signal gaps; the next refresh tries again.
+          el.noticeText.textContent = `ADS-B signal for "${rawQuery}" momentarily lost — showing last known position, retrying every ${LIVE_REFRESH_MS / 1000}s...`;
+          return;
+        }
+        el.noticeText.textContent = feedError
+          ? `${feedError} Try again in a moment.`
+          : `No active airborne ADS-B transponder fix found for "${rawQuery}" right now. Check the callsign (e.g. BAW117 or BA117), registration or hex ID — the aircraft may be on the ground or out of receiver range.`;
+        if (!isSilent) {
+          showToast(feedError || `No live ADS-B signal found for ${rawQuery}.`);
+        }
+        return;
+      }
+
+      const cs = (foundAc.flight || rawQuery).trim().toUpperCase();
+      const reg = (foundAc.r || '').trim().toUpperCase();
+      const hex = (foundAc.hex || '').trim().toUpperCase();
+      const type = (foundAc.t || 'ACFT').trim().toUpperCase();
+      const altFt = foundAc.alt_baro === 'ground' ? 0 : Number(foundAc.alt_baro || foundAc.alt_geom || 0);
+      const gsKt = Math.round(Number(foundAc.gs || 0));
+      const trackDeg = Math.round(Number(foundAc.track || 0));
+      const baroRate = Number(foundAc.baro_rate || foundAc.geom_rate || 0);
+
+      const sector = resolveUkSectorForCoords(foundAc.lat, foundAc.lon);
+      const nearestAp = getNearestAirfieldToCoords(foundAc.lat, foundAc.lon);
+
+      state.liveActive = true;
+      state.manualStepIndex = null;
+      state.liveData = {
+        callsign: cs,
+        reg,
+        hex,
+        type,
+        lat: foundAc.lat,
+        lon: foundAc.lon,
+        altFt,
+        gsKt,
+        trackDeg,
+        baroRate,
+        sector,
+        nearestAp,
+        feedName
+      };
+
+      // Attempt live route lookup (Origin & Destination ICAO) from adsbdb.com if user hasn't manually set both
+      // Look up origin/destination; during auto-refresh retry at most every 30 s until the route is known
+      const needRoute = !state.originIcao || !state.destIcao;
+      if (needRoute && (!isRefresh || Date.now() - lastRouteLookupMs > 30000)) {
+        lastRouteLookupMs = Date.now();
+        fetchLiveRouteForCallsign(cs, seqId);
+      }
+
+      el.liveTelemetryBanner.classList.remove('hidden');
+      el.liveBannerCallsign.textContent = cs;
+      el.liveBannerAircraft.textContent = `${type}${reg ? ' • ' + reg : ''}${hex ? ' • #' + hex : ''}`;
+      el.liveBannerFeed.textContent = feedName;
+      el.liveBannerCoords.textContent =
+        `Pos: ${foundAc.lat.toFixed(4)}°, ${foundAc.lon.toFixed(4)}° • Alt: ${altFt > 0 ? altFt.toLocaleString() + ' ft' : 'GND'} • GS: ${gsKt} kt • HDG: ${trackDeg}°` +
+        (nearestAp ? ` • ${nearestAp.distNm.toFixed(1)} NM from ${nearestAp.airport.icao}` : '');
+
+      const origAp = state.originIcao && state.originIcao !== 'NA' ? AIRPORTS_BY_ICAO.get(state.originIcao) : null;
+      const destAp = state.destIcao && state.destIcao !== 'NA' ? AIRPORTS_BY_ICAO.get(state.destIcao) : null;
+      if (origAp || destAp) {
+        state.corridorSectors = computeCorridorSectors(origAp, destAp);
+        if (sector && !state.corridorSectors.includes(sector.code)) {
+          state.corridorSectors.push(sector.code);
+        }
+      } else if (sector) {
+        state.corridorSectors = [sector.code];
+      }
+
+      if (sector) {
+        state.selectedSector = sector.code;
+      }
+
+      if (isRouteLessCallsign(cs)) {
+        enableNaMode(`Live military/HEMS flight ${cs} tracked via GPS — airport boxes hidden.`);
+      } else {
+        // Keep Origin & Destination airport boxes unlocked & visible so user can edit/override anytime
+        setAirportBoxesVisibility(false);
+      }
+
+      updateLiveAircraftMapPin();
+      updateMapVisuals();
+      renderOutput();
+
+      el.noticeDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+      el.noticeText.textContent = `Live ADS-B fix ${isRefresh ? 'updated' : 'locked'} for ${cs} over ${sector ? sector.name : `${foundAc.lat.toFixed(2)}°, ${foundAc.lon.toFixed(2)}°`} at ${new Date().toLocaleTimeString('en-GB')} (auto-refresh every ${LIVE_REFRESH_MS / 1000}s).`;
+      startLiveRefresh();
+      if (!isSilent) {
+        showToast(`Locked onto ${cs} via ${feedName}.`);
+      }
+    }
+
+    async function fetchLiveRouteForCallsign(callsign, seqId) {
+      try {
+        const resp = await fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`);
+        // Not tied to liveQuerySeq: auto-refresh bumps that counter while this request is in flight
+        if (!resp.ok || !state.liveActive || state.liveData?.callsign !== callsign) return;
+        const json = await resp.json();
+        const route = json?.response?.flightroute;
+        if (!route) return;
+
+        const origIcao = (route.origin?.icao_code || '').toUpperCase();
+        const destIcao = (route.destination?.icao_code || '').toUpperCase();
+        let updated = false;
+
+        if (!state.originIcao && origIcao && AIRPORTS_BY_ICAO.has(origIcao)) {
+          const ap = AIRPORTS_BY_ICAO.get(origIcao);
+          state.originIcao = ap.icao;
+          el.originSearchInput.value = `${ap.icao}${ap.iata ? ` (${ap.iata})` : ''} — ${ap.name}`;
+          const ch = resolveAirportChannels(ap)[0];
+          el.originStatusLine.textContent = `${ap.icao} • Auto-detected Origin${ch ? ' (' + ch.freq + ' MHz)' : ''}`;
+          el.originStatusLine.className = 'text-[11px] font-mono-tech text-sky-400 truncate';
+          updated = true;
+        }
+        if (!state.destIcao && destIcao && AIRPORTS_BY_ICAO.has(destIcao)) {
+          const ap = AIRPORTS_BY_ICAO.get(destIcao);
+          state.destIcao = ap.icao;
+          el.destSearchInput.value = `${ap.icao}${ap.iata ? ` (${ap.iata})` : ''} — ${ap.name}`;
+          const ch = resolveAirportChannels(ap)[0];
+          el.destStatusLine.textContent = `${ap.icao} • Auto-detected Dest${ch ? ' (' + ch.freq + ' MHz)' : ''}`;
+          el.destStatusLine.className = 'text-[11px] font-mono-tech text-emerald-400 truncate';
+          updated = true;
+        }
+
+        if (updated) {
+          const origAp = state.originIcao && state.originIcao !== 'NA' ? AIRPORTS_BY_ICAO.get(state.originIcao) : null;
+          const destAp = state.destIcao && state.destIcao !== 'NA' ? AIRPORTS_BY_ICAO.get(state.destIcao) : null;
+          state.corridorSectors = computeCorridorSectors(origAp, destAp);
+          if (state.liveData?.sector && !state.corridorSectors.includes(state.liveData.sector.code)) {
+            state.corridorSectors.push(state.liveData.sector.code);
+          }
+          updateMapVisuals();
+          renderOutput();
+        }
+      } catch (e) {
+        // Silent fallback if route lookup API is unreachable
+      }
+    }
+
+    function updateVfoDisplay(freq, badgeText, sectorText, headline, subline, unit, sector, band, route) {
+      el.vfoFrequencyValue.textContent = freq;
+      el.vfoFrequencyValue.className = 'text-3xl sm:text-4xl font-mono-tech font-extrabold text-amber-400 vfo-glow tracking-tight mt-1';
+      el.vfoStatusBadge.textContent = badgeText;
+      el.vfoStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/40';
+
+      if (sectorText) {
+        el.vfoSectorPill.textContent = sectorText;
+        el.vfoSectorPill.classList.remove('hidden');
+      } else {
+        el.vfoSectorPill.classList.add('hidden');
+      }
+
+      el.vfoHeadline.textContent = headline;
+      el.vfoSubline.textContent = subline;
+      el.copyVfoBtn.dataset.freq = freq;
+      el.copyVfoBtn.classList.remove('hidden');
+
+      el.metaUnit.textContent = unit || '—';
+      el.metaSector.textContent = sector || '—';
+      el.metaBand.textContent = band || '—';
+      el.metaRoute.textContent = route || '—';
+    }
+
+    function selectManualSequenceStep(idx) {
+      if (!state.sequence || !state.sequence[idx]) return;
+      state.manualStepIndex = idx;
+      state.sequence.forEach((item, i) => {
+        item.active = i === idx;
+        if (i < idx) item.status = 'DONE';
+        else if (i === idx) item.status = 'ACTIVE NOW';
+        else item.status = 'UPCOMING';
+      });
+      el.resetAutoPhaseBtn.classList.remove('hidden');
+      renderSequenceList(state.sequence);
+
+      const chosen = state.sequence[idx];
+      updateVfoDisplay(
+        chosen.freq,
+        'MANUAL STEP TUNED',
+        chosen.sectorCode || chosen.phase,
+        `${chosen.unit} — ${chosen.freq} MHz`,
+        `${chosen.role} (${chosen.band}) • Manually selected handover step`,
+        chosen.unit,
+        chosen.sectorCode || chosen.phase,
+        chosen.band,
+        el.metaRoute.textContent
+      );
+      showToast(`Tuned VFO A to ${chosen.freq} MHz (${chosen.unit}).`);
+    }
+
+    function renderSequenceList(seq) {
+      el.sequenceCountBadge.textContent = `${seq.length} channel${seq.length === 1 ? '' : 's'}`;
+      if (state.manualStepIndex !== null && seq.length > 0) {
+        el.resetAutoPhaseBtn.classList.remove('hidden');
+      } else {
+        el.resetAutoPhaseBtn.classList.add('hidden');
+      }
+
+      if (!seq || seq.length === 0) {
+        el.handoverSequenceList.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-800 bg-[#080c14]/60 p-7 text-center">
+            <p class="text-sm font-semibold text-slate-300">No Frequency Sequence Loaded</p>
+            <p class="text-xs text-slate-500 mt-1">
+              Everything is cleared on startup. Enter a flight callsign, select origin/destination airports, or click any sector on the UK ACC map.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      el.handoverSequenceList.innerHTML = seq
+        .map((item, idx) => {
+          const isDone = item.status === 'DONE';
+          const isActive = item.active || item.status === 'ACTIVE NOW';
+          const cardStyle = isActive
+            ? 'bg-emerald-500/12 border-emerald-400/60 shadow-[0_0_20px_rgba(16,185,129,0.14)]'
+            : isDone
+            ? 'bg-[#080c14]/45 border-slate-800/70 opacity-65 hover:opacity-95'
+            : 'bg-[#080c14]/85 border-slate-800 hover:border-slate-600';
+
+          const stepBadgeStyle = isActive
+            ? 'bg-emerald-400 text-slate-950 font-bold'
+            : isDone
+            ? 'bg-slate-800/80 text-slate-500'
+            : 'bg-slate-800 text-slate-300';
+
+          const statusPillHtml = isActive
+            ? '<span class="px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-300 border border-emerald-400/40 font-mono-tech text-[10px] font-bold animate-pulse">ACTIVE NOW</span>'
+            : isDone
+            ? '<span class="px-2 py-0.5 rounded bg-slate-800/90 text-slate-400 border border-slate-700 font-mono-tech text-[10px]">DONE ✓</span>'
+            : '<span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30 font-mono-tech text-[10px]">UPCOMING</span>';
+
+          return `
+          <div
+            data-seq-idx="${idx}"
+            role="button"
+            tabindex="0"
+            class="seq-step-row rounded-xl ${cardStyle} border p-3.5 flex flex-wrap items-center justify-between gap-3 transition cursor-pointer"
+          >
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="w-6 h-6 rounded-lg ${stepBadgeStyle} font-mono-tech text-xs flex items-center justify-center shrink-0 mt-0.5">
+                ${isDone ? '✓' : item.step}
+              </span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs sm:text-sm font-bold ${isDone ? 'text-slate-400 line-through decoration-slate-600' : 'text-slate-100'}">${item.unit}</span>
+                  <span class="px-2 py-0.5 rounded bg-slate-800/90 font-mono-tech text-[10px] text-slate-300">${item.phase}</span>
+                  ${statusPillHtml}
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5 truncate">${item.role} • <span class="font-mono-tech text-slate-500">${item.band}</span></p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 ml-auto">
+              <span class="font-mono-tech font-extrabold text-base sm:text-lg ${isActive ? 'text-emerald-300' : isDone ? 'text-slate-500' : 'text-sky-400'}">
+                ${item.freq} <span class="text-xs font-normal text-slate-500">MHz</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-lg ${isActive ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' : 'bg-[#162033] text-slate-300 border-slate-700'} border text-[11px] font-semibold">
+                ${isActive ? 'Tuned' : 'Tune'}
+              </span>
+            </div>
+          </div>
+        `;
+        })
+        .join('');
+
+      el.handoverSequenceList.querySelectorAll('.seq-step-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const idx = Number(row.dataset.seqIdx);
+          selectManualSequenceStep(idx);
+        });
+      });
+    }
+
+    function buildPhaseAwareLiveSequence(ld, origAp, destAp) {
+      const seq = [];
+      const distOrigNm =
+        origAp && typeof origAp.lat === 'number' ? haversineNm(ld.lat, ld.lon, origAp.lat, origAp.lon) : Infinity;
+      const distDestNm =
+        destAp && typeof destAp.lat === 'number' ? haversineNm(ld.lat, ld.lon, destAp.lat, destAp.lon) : Infinity;
+
+      const isClimbing = ld.baroRate > 350;
+      const isDescending = ld.baroRate < -350;
+
+      // Determine dynamic live flight phase from GPS coordinates, altitude & vertical speed
+      let livePhase = 'ENROUTE';
+      if (
+        destAp &&
+        ((distDestNm <= 12 && ld.altFt <= 3800) ||
+          (distDestNm <= 40 && distDestNm < distOrigNm) ||
+          (distDestNm <= 55 && ld.altFt <= 13000 && isDescending))
+      ) {
+        livePhase = distDestNm <= 12 && ld.altFt <= 3800 ? 'ARRIVAL_TWR' : 'ARRIVAL_APP';
+      } else if (
+        origAp &&
+        distOrigNm <= 25 &&
+        distOrigNm < distDestNm &&
+        (ld.altFt <= 10500 || isClimbing)
+      ) {
+        livePhase = ld.altFt <= 3000 && distOrigNm <= 8 ? 'DEPARTURE_TWR' : 'DEPARTURE_APP';
+      }
+
+      // 1. Departure Airport Channels (if Origin is known)
+      if (origAp) {
+        const origChannels = resolveAirportChannels(origAp);
+        origChannels.forEach((ch, idx) => {
+          const isTwr = ch.phase === 'DELIVERY_TWR';
+          let status = 'DONE';
+          if (livePhase === 'DEPARTURE_TWR' && isTwr && idx === origChannels.length - 1) {
+            status = 'ACTIVE NOW';
+          } else if (livePhase === 'DEPARTURE_TWR' && !isTwr) {
+            status = 'UPCOMING';
+          } else if (livePhase === 'DEPARTURE_APP' && !isTwr) {
+            status = 'ACTIVE NOW';
+          }
+          seq.push({
+            step: seq.length + 1,
+            phase: `DEPARTURE (${origAp.icao})`,
+            unit: ch.unit,
+            role: `${origAp.name} — ${ch.role}${isFinite(distOrigNm) ? ` (${distOrigNm.toFixed(0)} NM)` : ''}`,
+            freq: ch.freq,
+            band: ch.band,
+            sectorCode: origAp.icao,
+            status,
+            active: status === 'ACTIVE NOW'
+          });
+        });
+      }
+
+      // 2. Live En-Route UK ACC Sector (matched to live GPS coordinates & altitude band)
+      const sec = ld.sector;
+      if (sec) {
+        const activeBandFreq =
+          ld.altFt < 19500 ? sec.lowFreq : ld.altFt > 28500 ? sec.upperFreq : sec.freq;
+        const bandLabel =
+          ld.altFt < 19500 ? 'Low / TMA (SFC–FL195)' : ld.altFt > 28500 ? 'Upper ACC (FL285–FL660)' : 'Main ACC (FL195–FL285)';
+
+        let enrouteStatus = 'UPCOMING';
+        if (livePhase === 'ENROUTE') {
+          enrouteStatus = 'ACTIVE NOW';
+        } else if (livePhase === 'ARRIVAL_APP' || livePhase === 'ARRIVAL_TWR') {
+          enrouteStatus = 'DONE';
+        }
+
+        seq.push({
+          step: seq.length + 1,
+          phase: `EN-ROUTE (${sec.code})`,
+          unit: sec.unit,
+          role: `${sec.name} • ${bandLabel} @ ${ld.altFt > 0 ? ld.altFt.toLocaleString() + ' ft' : 'GND'}`,
+          freq: activeBandFreq,
+          band: sec.band,
+          sectorCode: sec.code,
+          status: enrouteStatus,
+          active: enrouteStatus === 'ACTIVE NOW'
+        });
+      } else if (!origAp && !destAp) {
+        // Fallback outside UK FIR when no airports set
+        seq.push({
+          step: seq.length + 1,
+          phase: 'EN-ROUTE / FIS',
+          unit: 'London Information / Guard',
+          role: 'En-Route VHF Monitoring',
+          freq: '124.600',
+          band: 'SFC–FL195',
+          sectorCode: 'FIS',
+          status: 'ACTIVE NOW',
+          active: true
+        });
+      }
+
+      // 3. Nearest Airfield Channel when no Destination is entered & aircraft is low/descending
+      if (!destAp && ld.nearestAp && ld.altFt > 0 && ld.altFt < 8500) {
+        const near = ld.nearestAp;
+        const nearChannels = resolveAirportChannels(near.airport);
+        const preferred = nearChannels.find(c => c.phase === 'APPROACH') || nearChannels[0];
+        if (preferred) {
+          const nearActive = livePhase !== 'DEPARTURE_TWR' && livePhase !== 'DEPARTURE_APP' && !sec;
+          seq.push({
+            step: seq.length + 1,
+            phase: `NEAREST (${near.airport.icao})`,
+            unit: preferred.unit,
+            role: `${near.airport.name} (${near.distNm.toFixed(1)} NM) — ${preferred.role}`,
+            freq: preferred.freq,
+            band: preferred.band,
+            sectorCode: near.airport.icao,
+            status: nearActive ? 'ACTIVE NOW' : 'UPCOMING',
+            active: nearActive
+          });
+        }
+      }
+
+      // 4. Destination Airport Channels (Approach Radar first, then Tower for landing)
+      if (destAp && (!origAp || destAp.icao !== origAp.icao)) {
+        const destChannels = resolveAirportChannels(destAp);
+        // Order Approach/Director before Tower for chronological descent handoff
+        const orderedDest = [
+          ...destChannels.filter(c => c.phase !== 'DELIVERY_TWR'),
+          ...destChannels.filter(c => c.phase === 'DELIVERY_TWR')
+        ];
+
+        orderedDest.forEach((ch, idx) => {
+          const isTwr = ch.phase === 'DELIVERY_TWR';
+          let status = 'UPCOMING';
+          if (livePhase === 'ARRIVAL_APP' && !isTwr && idx === 0) {
+            status = 'ACTIVE NOW';
+          } else if (livePhase === 'ARRIVAL_TWR' && !isTwr) {
+            status = 'DONE';
+          } else if (livePhase === 'ARRIVAL_TWR' && isTwr) {
+            status = 'ACTIVE NOW';
+          }
+
+          seq.push({
+            step: seq.length + 1,
+            phase: `ARRIVAL (${destAp.icao})`,
+            unit: ch.unit,
+            role: `${destAp.name} — ${ch.role}${isFinite(distDestNm) ? ` (${distDestNm.toFixed(0)} NM out)` : ''}`,
+            freq: ch.freq,
+            band: ch.band,
+            sectorCode: destAp.icao,
+            status,
+            active: status === 'ACTIVE NOW'
+          });
+        });
+      }
+
+      // Guarantee exactly one ACTIVE NOW step in automatic mode
+      if (seq.length > 0 && !seq.some(s => s.active)) {
+        const fallbackIdx = Math.max(0, seq.findIndex(s => s.status === 'UPCOMING'));
+        seq[fallbackIdx].active = true;
+        seq[fallbackIdx].status = 'ACTIVE NOW';
+      }
+
+      return { seq, livePhase, distOrigNm, distDestNm };
+    }
+
+    function renderOutput() {
+      const seq = [];
+
+      // 1. Live ADS-B Tracked Aircraft Priority (Dynamic Phase-Aware Handover)
+      if (state.liveActive && state.liveData) {
+        const ld = state.liveData;
+        const origAp = state.originIcao && state.originIcao !== 'NA' ? AIRPORTS_BY_ICAO.get(state.originIcao) : null;
+        const destAp = state.destIcao && state.destIcao !== 'NA' ? AIRPORTS_BY_ICAO.get(state.destIcao) : null;
+
+        // No destination in the route database: when the aircraft is low, descending and near an airfield, treat that airfield as the arrival
+        const inferredDest =
+          !destAp && ld.nearestAp && ld.nearestAp.distNm <= 40 && ld.altFt > 0 && ld.altFt < 10000 && ld.baroRate < -300
+            ? ld.nearestAp.airport
+            : null;
+        const built = buildPhaseAwareLiveSequence(ld, origAp, destAp || inferredDest);
+        const builtSeq = built.seq;
+
+        // Apply manual step override if user clicked a specific step in the handover list
+        if (state.manualStepIndex !== null && builtSeq[state.manualStepIndex]) {
+          builtSeq.forEach((item, i) => {
+            item.active = i === state.manualStepIndex;
+            if (i < state.manualStepIndex) item.status = 'DONE';
+            else if (i === state.manualStepIndex) item.status = 'ACTIVE NOW';
+            else item.status = 'UPCOMING';
+          });
+        }
+
+        state.sequence = builtSeq;
+        renderSequenceList(builtSeq);
+
+        const primary = builtSeq.find(s => s.active) || builtSeq[0];
+        const routeStr =
+          origAp || destAp
+            ? `${origAp ? origAp.icao : 'LIVE'} → ${destAp ? destAp.icao : 'LIVE'}`
+            : `${ld.callsign} Live`;
+
+        const phaseTextMap = {
+          DEPARTURE_TWR: 'Departure Tower / Initial Climb',
+          DEPARTURE_APP: 'Departure Radar / TMA Climb',
+          ENROUTE: 'En-Route ACC Sector',
+          ARRIVAL_APP: 'Arrival / Approach Radar',
+          ARRIVAL_TWR: 'Final Approach / Landing Tower'
+        };
+        const phaseLabel =
+          state.manualStepIndex !== null
+            ? 'MANUAL STEP OVERRIDE'
+            : `AUTO PHASE: ${phaseTextMap[built.livePhase] || 'EN-ROUTE'}`;
+
+        const distDetail =
+          destAp && isFinite(built.distDestNm)
+            ? ` • ${built.distDestNm.toFixed(1)} NM to ${destAp.icao}`
+            : ld.nearestAp
+            ? ` • ${ld.nearestAp.distNm.toFixed(1)} NM from ${ld.nearestAp.airport.icao}`
+            : '';
+
+        updateVfoDisplay(
+          primary.freq,
+          phaseLabel,
+          primary.sectorCode || (ld.sector ? ld.sector.code : 'LIVE GPS'),
+          `${ld.callsign} (${ld.type}) — ${primary.unit}`,
+          `Pos ${ld.lat.toFixed(3)}°, ${ld.lon.toFixed(3)}° • ${ld.altFt > 0 ? ld.altFt.toLocaleString() + ' ft' : 'Ground'}${distDetail}`,
+          primary.unit,
+          primary.sectorCode || (ld.sector ? ld.sector.code : 'GPS'),
+          primary.band,
+          routeStr
+        );
+        return;
+      }
+
+      // 2. N/A Military / Helicopter / Route-less Mode
+      if (state.naMode) {
+        const naAp = AIRPORTS_BY_ICAO.get('NA');
+        resolveAirportChannels(naAp).forEach((ch, idx) => {
+          const activeIdx = state.manualStepIndex !== null ? state.manualStepIndex : 0;
+          seq.push({
+            step: idx + 1,
+            phase: ch.phase,
+            unit: ch.unit,
+            role: ch.role,
+            freq: ch.freq,
+            band: ch.band,
+            sectorCode: 'MIL',
+            status: idx < activeIdx ? 'DONE' : idx === activeIdx ? 'ACTIVE NOW' : 'UPCOMING',
+            active: idx === activeIdx
+          });
+        });
+        state.sequence = seq;
+        renderSequenceList(seq);
+        const primary = seq.find(s => s.active) || seq[0];
+        updateVfoDisplay(
+          primary.freq,
+          'N/A ROUTE MODE',
+          'MIL / FIS',
+          `${state.callsign ? state.callsign.toUpperCase() + ' — ' : ''}Route-Less / Military / HEMS Frequencies`,
+          'Operating without filed origin/destination airports. Monitoring Swanwick Military, London Information FIS & HEMS channels.',
+          primary.unit,
+          'N/A',
+          primary.band,
+          'Local / Tactical'
+        );
+        return;
+      }
+
+      // 3. Origin and/or Destination Airport Route
+      const origAp = state.originIcao ? AIRPORTS_BY_ICAO.get(state.originIcao) : null;
+      const destAp = state.destIcao ? AIRPORTS_BY_ICAO.get(state.destIcao) : null;
+
+      if (origAp || destAp) {
+        if (origAp) {
+          resolveAirportChannels(origAp).forEach(ch => {
+            seq.push({
+              step: seq.length + 1,
+              phase: `DEPARTURE (${origAp.icao})`,
+              unit: ch.unit,
+              role: `${origAp.name} — ${ch.role}`,
+              freq: ch.freq,
+              band: ch.band,
+              sectorCode: origAp.icao,
+              active: false
+            });
+          });
+        }
+
+        state.corridorSectors.forEach(code => {
+          const sec = UK_SECTORS[code];
+          if (!sec) return;
+          seq.push({
+            step: seq.length + 1,
+            phase: `EN-ROUTE (${sec.code})`,
+            unit: sec.unit,
+            role: sec.name,
+            freq: sec.freq,
+            band: sec.band,
+            sectorCode: sec.code,
+            active: false
+          });
+        });
+
+        if (destAp && (!origAp || destAp.icao !== origAp.icao)) {
+          resolveAirportChannels(destAp).forEach(ch => {
+            seq.push({
+              step: seq.length + 1,
+              phase: `ARRIVAL (${destAp.icao})`,
+              unit: ch.unit,
+              role: `${destAp.name} — ${ch.role}`,
+              freq: ch.freq,
+              band: ch.band,
+              sectorCode: destAp.icao,
+              active: false
+            });
+          });
+        }
+
+        // Filter by phase or altitude band if user narrowed selectors
+        let filtered = seq.filter(item => {
+          if (state.phase !== 'AUTO' && !item.phase.includes(state.phase)) {
+            if (state.phase === 'ENROUTE' && item.phase.startsWith('EN-ROUTE')) return true;
+            if (state.phase === 'DELIVERY_TWR' && item.phase.startsWith('DEPARTURE')) return true;
+            if (state.phase === 'APPROACH' && item.phase.startsWith('ARRIVAL')) return true;
+            return false;
+          }
+          return true;
+        });
+        if (filtered.length === 0) filtered = seq;
+
+        const activeIdx =
+          state.manualStepIndex !== null && filtered[state.manualStepIndex] ? state.manualStepIndex : 0;
+
+        filtered.forEach((item, idx) => {
+          item.step = idx + 1;
+          item.active = idx === activeIdx;
+          item.status = idx < activeIdx ? 'DONE' : idx === activeIdx ? 'ACTIVE NOW' : 'UPCOMING';
+        });
+
+        state.sequence = filtered;
+        renderSequenceList(filtered);
+
+        const routeLabel = `${origAp ? origAp.icao : 'ANY'} → ${destAp ? destAp.icao : 'ANY'}`;
+        const primary = filtered[activeIdx] || filtered[0];
+        updateVfoDisplay(
+          primary.freq,
+          state.manualStepIndex !== null ? 'MANUAL STEP TUNED' : 'ROUTE ACTIVE',
+          primary.sectorCode || state.corridorSectors[0] || (origAp ? origAp.countryCode : destAp.countryCode),
+          `${state.callsign ? state.callsign.toUpperCase() + ' • ' : ''}${routeLabel}`,
+          `Chronological VHF airband handover chain across ${filtered.length} channels.`,
+          primary.unit,
+          state.corridorSectors.join(' → ') || 'Terminal',
+          primary.band,
+          routeLabel
+        );
+        return;
+      }
+
+      // 4. Clicked UK ACC Sector on Map
+      if (state.selectedSector && UK_SECTORS[state.selectedSector]) {
+        const sec = UK_SECTORS[state.selectedSector];
+        const rawSec = [
+          { step: 1, phase: 'MAIN ACC', unit: sec.unit, role: `${sec.name} — Primary Sector`, freq: sec.freq, band: sec.band, sectorCode: sec.code },
+          { step: 2, phase: 'LOW / TMA', unit: sec.unit, role: `${sec.name} — Lower Airspace`, freq: sec.lowFreq, band: 'SFC–FL195', sectorCode: sec.code },
+          { step: 3, phase: 'UPPER ACC', unit: sec.unit, role: `${sec.name} — Upper Airspace`, freq: sec.upperFreq, band: 'FL285–FL660', sectorCode: sec.code }
+        ];
+        const activeIdx =
+          state.manualStepIndex !== null && rawSec[state.manualStepIndex] ? state.manualStepIndex : 0;
+        rawSec.forEach((item, idx) => {
+          item.active = idx === activeIdx;
+          item.status = idx < activeIdx ? 'DONE' : idx === activeIdx ? 'ACTIVE NOW' : 'UPCOMING';
+          seq.push(item);
+        });
+        state.sequence = seq;
+        renderSequenceList(seq);
+        const primary = seq[activeIdx] || seq[0];
+        updateVfoDisplay(
+          primary.freq,
+          'SECTOR TUNED',
+          sec.code,
+          sec.name,
+          `Active Swanwick/Prestwick Area Control sector frequencies for ${sec.code}.`,
+          sec.unit,
+          sec.code,
+          primary.band,
+          'Sector Monitor'
+        );
+        return;
+      }
+
+      // 5. Completely Blank Standby State
+      state.sequence = [];
+      renderSequenceList([]);
+      el.vfoFrequencyValue.textContent = '---.---';
+      el.vfoFrequencyValue.className = 'text-3xl sm:text-4xl font-mono-tech font-extrabold text-slate-600 tracking-tight mt-1';
+      el.vfoStatusBadge.textContent = 'VFO STANDBY';
+      el.vfoStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-slate-800 text-slate-400 border border-slate-700';
+      el.vfoSectorPill.classList.add('hidden');
+      el.vfoHeadline.textContent = 'No Flight or Sector Selected';
+      el.vfoSubline.textContent = 'Enter a callsign/hex ID, choose Coming From / Going To airports, click a UK ACC sector on the map, or select a preset route above.';
+      el.copyVfoBtn.classList.add('hidden');
+      el.metaUnit.textContent = '—';
+      el.metaSector.textContent = '—';
+      el.metaBand.textContent = '—';
+      el.metaRoute.textContent = 'Unselected';
+    }
+
+    // =========================================================================
+    // 9. REFERENCE DIRECTORY
+    // =========================================================================
+
+    function renderDirectory() {
+      const filterText = el.quickFilterInput.value.trim().toLowerCase();
+      const filterType = el.directoryTypeSelect.value;
+
+      const rows = DIRECTORY_ROWS.filter(r => {
+        if (filterType !== 'ALL' && r.type !== filterType) return false;
+        if (!filterText) return true;
+        return (
+          r.code.toLowerCase().includes(filterText) ||
+          r.unit.toLowerCase().includes(filterText) ||
+          r.role.toLowerCase().includes(filterText) ||
+          r.freq.toLowerCase().includes(filterText)
+        );
+      });
+
+      if (rows.length === 0) {
+        el.directoryTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-6 text-center text-slate-500">No matching frequencies in directory.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      el.directoryTableBody.innerHTML = rows
+        .map(
+          r => `
+          <tr class="hover:bg-[#162033]/60 transition">
+            <td class="py-2.5 px-3.5 font-mono-tech font-bold text-amber-400">${r.code}</td>
+            <td class="py-2.5 px-3.5 font-medium text-slate-100">${r.unit}</td>
+            <td class="py-2.5 px-3.5 text-slate-300">${r.role}</td>
+            <td class="py-2.5 px-3.5 font-mono-tech font-semibold text-sky-400">${r.freq} MHz</td>
+            <td class="py-2.5 px-3.5 font-mono-tech text-[11px] text-slate-400">${r.band}</td>
+            <td class="py-2.5 px-3.5 text-right">
+              <button
+                type="button"
+                data-dir-code="${r.code}"
+                class="dir-load-btn px-2.5 py-1 rounded-lg bg-[#162033] hover:bg-amber-400/20 hover:text-amber-300 border border-slate-700 text-[11px] font-semibold transition cursor-pointer"
+              >
+                Tune
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+
+      document.querySelectorAll('.dir-load-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = DIRECTORY_ROWS.find(d => d.code === btn.dataset.dirCode);
+          if (!item) return;
+          if (item.sector) {
+            state.selectedSector = item.sector;
+            state.corridorSectors = [item.sector];
+            updateMapVisuals();
+            renderOutput();
+          } else if (item.icao) {
+            chooseAirport('origin', item.icao);
+          } else if (item.na) {
+            enableNaMode('Military / FIS / Guard channel loaded.');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // =========================================================================
+    // 10. CLIPBOARD & TOAST HELPERS
+    // =========================================================================
+
+    function copyFrequency(freq) {
+      const ta = document.createElement('textarea');
+      ta.value = freq;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${freq} MHz to clipboard.`);
+      } catch (e) {
+        showToast(`Frequency: ${freq} MHz`);
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimeout = null;
+    function showToast(text) {
+      el.toastMessage.textContent = text;
+      el.toastBox.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.toastBox.classList.add('hidden'), 3400);
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS
+    // =========================================================================
+
+    el.callsignInput.addEventListener('input', e => {
+      state.callsign = e.target.value;
+      const trimmed = state.callsign.trim();
+      stopLiveRefresh();
+      liveQuerySeq++;
+
+      if (autoTrackDebounceTimer) {
+        clearTimeout(autoTrackDebounceTimer);
+        autoTrackDebounceTimer = null;
+      }
+
+      if (trimmed.length > 0) {
+        el.clearCallsignBtn.classList.remove('hidden');
+        // Immediately clear any stale manually-selected airports so old routes never stick
+        clearStaleAirportsForLiveCallsign();
+        if (state.liveActive) {
+          state.liveActive = false;
+          state.liveData = null;
+          updateLiveAircraftMapPin();
+          el.liveTelemetryBanner.classList.add('hidden');
+        }
+
+        if (trimmed.length >= 3) {
+          el.noticeDot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0';
+          el.noticeText.textContent = `Auto-locating "${trimmed.toUpperCase()}" via live ADS-B...`;
+          autoTrackDebounceTimer = setTimeout(() => {
+            runLiveTrack(true);
+          }, 550);
+        } else {
+          el.noticeDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+          el.noticeText.textContent = `Typing "${trimmed.toUpperCase()}" — enter at least 3 characters to auto-locate via ADS-B.`;
+        }
+      } else {
+        liveQuerySeq++;
+        el.clearCallsignBtn.classList.add('hidden');
+        state.liveActive = false;
+        state.liveData = null;
+        updateLiveAircraftMapPin();
+        el.liveTelemetryBanner.classList.add('hidden');
+      }
+
+      if (isRouteLessCallsign(state.callsign)) {
+        enableNaMode('Military / Police / HEMS callsign detected — airport boxes auto-hidden.');
+      } else {
+        updateMapVisuals();
+        renderOutput();
+      }
+    });
+
+    // ---- Callsign prefix dropdown: airlines and military, shown while typing letters ----
+    const CALLSIGN_PREFIXES = [
+      { code: 'RYR', name: 'Ryanair' },
+      { code: 'EZY', name: 'easyJet' },
+      { code: 'EXS', name: 'Jet2' },
+      { code: 'BAW', name: 'British Airways' },
+      { code: 'VIR', name: 'Virgin Atlantic' },
+      { code: 'TOM', name: 'TUI Airways' },
+      { code: 'WZZ', name: 'Wizz Air' },
+      { code: 'LOG', name: 'Loganair' },
+      { code: 'EIN', name: 'Aer Lingus' },
+      { code: 'AFR', name: 'Air France' },
+      { code: 'KLM', name: 'KLM' },
+      { code: 'DLH', name: 'Lufthansa' },
+      { code: 'EWG', name: 'Eurowings' },
+      { code: 'AUA', name: 'Austrian' },
+      { code: 'SWR', name: 'Swiss' },
+      { code: 'IBE', name: 'Iberia' },
+      { code: 'VLG', name: 'Vueling' },
+      { code: 'NOZ', name: 'Norwegian' },
+      { code: 'SAS', name: 'SAS' },
+      { code: 'FIN', name: 'Finnair' },
+      { code: 'ICE', name: 'Icelandair' },
+      { code: 'UAE', name: 'Emirates' },
+      { code: 'QTR', name: 'Qatar Airways' },
+      { code: 'ETD', name: 'Etihad' },
+      { code: 'THY', name: 'Turkish Airlines' },
+      { code: 'SIA', name: 'Singapore Airlines' },
+      { code: 'CPA', name: 'Cathay Pacific' },
+      { code: 'ACA', name: 'Air Canada' },
+      { code: 'UAL', name: 'United' },
+      { code: 'DAL', name: 'Delta' },
+      { code: 'AAL', name: 'American Airlines' },
+      { code: 'FDX', name: 'FedEx' },
+      { code: 'RRR', name: 'Military — RAF', military: true },
+      { code: 'RRF', name: 'Military — RAF', military: true },
+      { code: 'ASCOT', name: 'Military — RAF Air Transport', military: true },
+      { code: 'RCH', name: 'Military — USAF Reach', military: true },
+      { code: 'NATO', name: 'Military — NATO', military: true }
+    ];
+
+    let callsignSuggestItems = [];
+    let callsignSuggestIndex = -1;
+
+    function callsignSuggestMatches(raw) {
+      const s = (raw || '').trim().toUpperCase();
+      // Stop offering prefixes once the flight number (digits) starts
+      if (!s || s.length > 6 || /\d/.test(s)) return [];
+      return CALLSIGN_PREFIXES.filter(
+        p => p.code.startsWith(s) || (s.length >= 3 && p.name.toUpperCase().includes(s))
+      ).slice(0, 8);
+    }
+
+    function setCallsignSuggestIndex(i) {
+      callsignSuggestIndex = i;
+      el.callsignSuggest.querySelectorAll('[data-idx]').forEach((b, k) => {
+        b.classList.toggle('bg-slate-800', k === i);
+      });
+    }
+
+    function hideCallsignSuggest() {
+      el.callsignSuggest.classList.add('hidden');
+      callsignSuggestIndex = -1;
+    }
+
+    function renderCallsignSuggest() {
+      const matches = callsignSuggestMatches(el.callsignInput.value);
+      callsignSuggestItems = matches;
+      if (!matches.length) {
+        hideCallsignSuggest();
+        return;
+      }
+      el.callsignSuggest.innerHTML = matches
+        .map(
+          (p, i) => `
+          <button type="button" role="option" data-idx="${i}" class="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left text-xs hover:bg-slate-800 transition cursor-pointer">
+            <span class="font-mono-tech font-bold ${p.military ? 'text-rose-300' : 'text-amber-300'}">${p.code}</span>
+            <span class="truncate ${p.military ? 'text-rose-200' : 'text-slate-300'}">${p.name}</span>
+          </button>`
+        )
+        .join('');
+      el.callsignSuggest.classList.remove('hidden');
+      setCallsignSuggestIndex(0);
+
+      // Choosing a prefix must not start a search for it: cancel the pending search
+      if (autoTrackDebounceTimer) {
+        clearTimeout(autoTrackDebounceTimer);
+        autoTrackDebounceTimer = null;
+      }
+      el.noticeDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+      el.noticeText.textContent = 'Pick an airline or military prefix from the list, then type the flight number.';
+    }
+
+    function pickCallsignPrefix(code) {
+      if (autoTrackDebounceTimer) {
+        clearTimeout(autoTrackDebounceTimer);
+        autoTrackDebounceTimer = null;
+      }
+      stopLiveRefresh();
+      liveQuerySeq++;
+      el.callsignInput.value = code;
+      state.callsign = code;
+      el.clearCallsignBtn.classList.remove('hidden');
+      hideCallsignSuggest();
+      if (isRouteLessCallsign(code)) {
+        enableNaMode(`Military prefix ${code} selected — airport boxes auto-hidden.`);
+      }
+      el.noticeDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+      el.noticeText.textContent = `${code} selected — type the flight number after it, then press Enter.`;
+      el.callsignInput.focus();
+    }
+
+    el.callsignInput.addEventListener('input', renderCallsignSuggest);
+    el.callsignInput.addEventListener('blur', () => setTimeout(hideCallsignSuggest, 200));
+
+    // pointerdown keeps the input focused so the tap registers before the list closes
+    el.callsignSuggest.addEventListener('pointerdown', e => {
+      const btn = e.target.closest('[data-idx]');
+      if (!btn) return;
+      e.preventDefault();
+      pickCallsignPrefix(callsignSuggestItems[Number(btn.dataset.idx)].code);
+    });
+
+    el.callsignInput.addEventListener('keydown', e => {
+      const open = !el.callsignSuggest.classList.contains('hidden') && callsignSuggestItems.length > 0;
+      if (open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        e.preventDefault();
+        const n = callsignSuggestItems.length;
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        setCallsignSuggestIndex((callsignSuggestIndex + step + n) % n);
+        return;
+      }
+      if (open && e.key === 'Escape') {
+        hideCallsignSuggest();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (open && callsignSuggestIndex >= 0) {
+          pickCallsignPrefix(callsignSuggestItems[callsignSuggestIndex].code);
+          return;
+        }
+        hideCallsignSuggest();
+        if (autoTrackDebounceTimer) {
+          clearTimeout(autoTrackDebounceTimer);
+          autoTrackDebounceTimer = null;
+        }
+        runLiveTrack(false);
+      }
+    });
+
+    el.clearCallsignBtn.addEventListener('click', () => {
+      if (autoTrackDebounceTimer) {
+        clearTimeout(autoTrackDebounceTimer);
+        autoTrackDebounceTimer = null;
+      }
+      stopLiveRefresh();
+      liveQuerySeq++;
+      state.callsign = '';
+      state.liveActive = false;
+      state.liveData = null;
+      el.callsignInput.value = '';
+      el.clearCallsignBtn.classList.add('hidden');
+      el.liveTelemetryBanner.classList.add('hidden');
+      updateLiveAircraftMapPin();
+      setAirportBoxesVisibility(false);
+      renderOutput();
+      el.callsignInput.focus();
+    });
+
+    el.trackLiveBtn.addEventListener('click', () => {
+      if (autoTrackDebounceTimer) {
+        clearTimeout(autoTrackDebounceTimer);
+        autoTrackDebounceTimer = null;
+      }
+      runLiveTrack(false);
+    });
+    el.refreshLiveBtn.addEventListener('click', () => runLiveTrack(false));
+    el.stopLiveBtn.addEventListener('click', () => {
+      stopLiveRefresh();
+      liveQuerySeq++;
+      state.liveActive = false;
+      state.liveData = null;
+      updateLiveAircraftMapPin();
+      el.liveTelemetryBanner.classList.add('hidden');
+      setAirportBoxesVisibility(false);
+      renderOutput();
+      showToast('Live ADS-B tracking stopped.');
+    });
+
+    el.naToggleBtn.addEventListener('click', () => {
+      if (state.naMode) {
+        state.naMode = false;
+        state.originIcao = null;
+        state.destIcao = null;
+        el.originSearchInput.value = '';
+        el.destSearchInput.value = '';
+        el.originStatusLine.textContent = 'No origin airport selected';
+        el.originStatusLine.className = 'text-[11px] font-mono-tech text-slate-500';
+        el.destStatusLine.textContent = 'No destination airport selected';
+        el.destStatusLine.className = 'text-[11px] font-mono-tech text-slate-500';
+        el.naToggleBtn.className = 'px-3.5 py-2.5 rounded-xl bg-[#162033] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold whitespace-nowrap transition cursor-pointer';
+        setAirportBoxesVisibility(false);
+        renderOutput();
+      } else {
+        enableNaMode('N/A mode active — Coming From / Going To airport boxes hidden.');
+      }
+    });
+
+    el.showAirportBoxesBtn.addEventListener('click', () => {
+      setAirportBoxesVisibility(false);
+    });
+
+    // Airport search dropdown events
+    el.originSearchInput.addEventListener('focus', () => populateAirportDropdown('origin'));
+    el.originSearchInput.addEventListener('input', () => populateAirportDropdown('origin'));
+    el.originCountrySelect.addEventListener('change', () => populateAirportDropdown('origin'));
+
+    el.destSearchInput.addEventListener('focus', () => populateAirportDropdown('dest'));
+    el.destSearchInput.addEventListener('input', () => populateAirportDropdown('dest'));
+    el.destCountrySelect.addEventListener('change', () => populateAirportDropdown('dest'));
+
+    document.addEventListener('click', e => {
+      if (!el.originSearchInput.contains(e.target) && !el.originDropdown.contains(e.target)) {
+        el.originDropdown.classList.add('hidden');
+      }
+      if (!el.destSearchInput.contains(e.target) && !el.destDropdown.contains(e.target)) {
+        el.destDropdown.classList.add('hidden');
+      }
+    });
+
+    // Phase, Altitude Band & Directory Filter
+    el.flightPhaseSelect.addEventListener('change', e => {
+      state.phase = e.target.value;
+      renderOutput();
+    });
+    el.altitudeBandSelect.addEventListener('change', e => {
+      state.altitudeBand = e.target.value;
+      renderOutput();
+    });
+    el.quickFilterInput.addEventListener('input', renderDirectory);
+    el.directoryTypeSelect.addEventListener('change', renderDirectory);
+
+    // Interactive UK ACC Sector Map clicks
+    document.querySelectorAll('.sector-poly').forEach(poly => {
+      poly.addEventListener('click', () => {
+        const code = poly.dataset.sector;
+        state.selectedSector = code;
+        if (!state.corridorSectors.includes(code)) {
+          state.corridorSectors = [code];
+        }
+        el.noticeDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        el.noticeText.textContent = `Selected ${UK_SECTORS[code].name} (${UK_SECTORS[code].freq} MHz).`;
+        updateMapVisuals();
+        renderOutput();
+      });
+    });
+
+    // One-Click Preset Routes
+    document.querySelectorAll('.preset-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        resetAllToBlank(false);
+
+        if (key === 'brs_edi') {
+          state.callsign = 'EZY604';
+          el.callsignInput.value = 'EZY604';
+          el.clearCallsignBtn.classList.remove('hidden');
+          chooseAirport('origin', 'EGGD');
+          chooseAirport('dest', 'EGPH');
+        } else if (key === 'lhr_jfk') {
+          state.callsign = 'BAW117';
+          el.callsignInput.value = 'BAW117';
+          el.clearCallsignBtn.classList.remove('hidden');
+          chooseAirport('origin', 'EGLL');
+          chooseAirport('dest', 'KJFK');
+        } else if (key === 'man_ams') {
+          state.callsign = 'KLM1074';
+          el.callsignInput.value = 'KLM1074';
+          el.clearCallsignBtn.classList.remove('hidden');
+          chooseAirport('origin', 'EGCC');
+          chooseAirport('dest', 'EHAM');
+        } else if (key === 'stn_dub') {
+          state.callsign = 'RYR412';
+          el.callsignInput.value = 'RYR412';
+          el.clearCallsignBtn.classList.remove('hidden');
+          chooseAirport('origin', 'EGSS');
+          chooseAirport('dest', 'EIDW');
+        } else if (key === 'raf_na') {
+          state.callsign = 'RRR491';
+          el.callsignInput.value = 'RRR491';
+          el.clearCallsignBtn.classList.remove('hidden');
+          enableNaMode('Military preset loaded — airport boxes auto-hidden.');
+        }
+
+        el.noticeDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        el.noticeText.textContent = `Loaded preset route for ${state.callsign}.`;
+      });
+    });
+
+    // Reset, Copy VFO & Export CSV
+    el.locateMeBtn.addEventListener('click', detectUserLocation);
+    el.detectGpsActionBtn.addEventListener('click', detectUserLocation);
+    el.toggleManualLocBtn.addEventListener('click', () => {
+      el.manualLocationBar.classList.toggle('hidden');
+      if (!el.manualLocationBar.classList.contains('hidden')) {
+        el.manualLocQueryInput.focus();
+      }
+    });
+    el.applyManualLocBtn.addEventListener('click', applyManualLocationQuery);
+    el.manualLocQueryInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyManualLocationQuery();
+      }
+    });
+    el.refreshOverheadRadarBtn.addEventListener('click', () => {
+      if (state.userLocation) {
+        fetchOverheadAircraftRadar(state.userLocation.lat, state.userLocation.lon);
+      }
+    });
+    el.inspectMySectorBtn.addEventListener('click', () => {
+      if (state.userLocation && state.userLocation.sector) {
+        const code = state.userLocation.sector.code;
+        state.selectedSector = code;
+        state.corridorSectors = [code];
+        updateMapVisuals();
+        renderOutput();
+        showToast(`Tuned VFO to your overhead sector ${code} (${state.userLocation.sector.freq} MHz).`);
+      }
+    });
+    el.loadOverheadBankBtn.addEventListener('click', loadOverheadScannerBank);
+
+    el.resetBtn.addEventListener('click', () => resetAllToBlank(true));
+    el.resetAutoPhaseBtn.addEventListener('click', () => {
+      state.manualStepIndex = null;
+      renderOutput();
+      showToast('Restored automatic GPS flight-phase frequency selection.');
+    });
+    el.copyVfoBtn.addEventListener('click', () => {
+      if (el.copyVfoBtn.dataset.freq) copyFrequency(el.copyVfoBtn.dataset.freq);
+    });
+
+    // =========================================================================
+    // 12. GUARANTEED BLANK STARTUP ON LOAD, RELOAD & BFCACHE PAGESHOW
+    // =========================================================================
+    // 12. FIXED HEADER OFFSET & GUARANTEED BLANK STARTUP
+    // =========================================================================
+
+    function syncFixedHeaderOffset() {
+      const headerEl = document.getElementById('topFixedHeader');
+      const mainEl = document.getElementById('mainWorkspace');
+      if (headerEl && mainEl) {
+        const headerHeight = headerEl.offsetHeight;
+        mainEl.style.paddingTop = `${headerHeight + 14}px`;
+      }
+    }
+
+    const dismissNoTxBtn = document.getElementById('dismissNoTxBannerBtn');
+    const noTxBanner = document.getElementById('noTxCompactBanner');
+    if (dismissNoTxBtn && noTxBanner) {
+      dismissNoTxBtn.addEventListener('click', () => {
+        noTxBanner.classList.add('hidden');
+      });
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const headerEl = document.getElementById('topFixedHeader');
+      if (headerEl) {
+        new ResizeObserver(syncFixedHeaderOffset).observe(headerEl);
+      }
+    }
+    window.addEventListener('resize', syncFixedHeaderOffset);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncFixedHeaderOffset();
+      resetAllToBlank(false);
+      loadGlobalAdsbAirports();
+    });
+    window.addEventListener('load', () => {
+      syncFixedHeaderOffset();
+      resetAllToBlank(false);
+    });
+    window.addEventListener('pageshow', () => {
+      syncFixedHeaderOffset();
+      resetAllToBlank(false);
+      setTimeout(() => {
+        if (!state.callsign) {
+          el.callsignInput.value = '';
+          el.originSearchInput.value = '';
+          el.destSearchInput.value = '';
+        }
+      }, 50);
+    });
+  </script>
+</body>
+</html>
