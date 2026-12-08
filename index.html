@@ -295,7 +295,7 @@
     <div id="noticeBar" class="rounded-xl bg-[#101726]/90 border border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 text-slate-300">
         <span id="noticeDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
-        <span id="noticeText">Standby mode — nothing selected. Enter a callsign/hex ID, pick airports, click My Location, or choose a preset route below.</span>
+        <span id="noticeText">Standby mode — nothing selected. Enter a callsign/hex ID, pick airports, or click My Location to find notable nearby flights.</span>
       </div>
       <span class="font-mono-tech text-[11px] text-slate-500">8.33 kHz / 25 kHz VHF AM</span>
     </div>
@@ -407,7 +407,7 @@
                   <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
                   Live Aircraft Overhead (35 NM Radius)
                 </h3>
-                <p class="text-[11px] text-slate-400">Live ADS-B traffic matched to its active VHF frequency</p>
+                <p class="text-[11px] text-slate-400">Live ADS-B traffic with an estimated sector frequency</p>
               </div>
               <div class="flex items-center gap-2">
                 <span id="overheadPlaneCount" class="px-2 py-0.5 rounded bg-[#101726] border border-slate-700 font-mono-tech text-[11px] text-slate-300">
@@ -454,60 +454,19 @@
       </div>
     </section>
 
-    <!-- One-Click Preset Routes Grid -->
+    <!-- Notable Live Flights -->
     <section class="panel-card p-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">One-Click Preset Routes</span>
-          <span class="text-[11px] text-slate-500">Instant UK domestic, transatlantic & special-ops frequency chains</span>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Interesting Flights (35 NM)</span>
+          <span id="interestingFlightCount" class="px-2 py-0.5 rounded bg-[#101726] border border-slate-700 font-mono-tech text-[11px] text-slate-300">0 notable</span>
         </div>
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-        <button type="button" data-preset="brs_edi" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-amber-400/40 transition cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-tech font-bold text-xs text-amber-400">EZY604</span>
-            <span class="text-[10px] font-mono-tech text-slate-500">UK DOM</span>
-          </div>
-          <div class="text-xs font-semibold text-slate-200 mt-1">Bristol → Edinburgh</div>
-          <div class="text-[11px] text-slate-500">EGGD • S4 • N7 • EGPH</div>
-        </button>
-
-        <button type="button" data-preset="lhr_jfk" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-tech font-bold text-xs text-sky-400">BAW117</span>
-            <span class="text-[10px] font-mono-tech text-slate-500">NAT</span>
-          </div>
-          <div class="text-xs font-semibold text-slate-200 mt-1">Heathrow → New York</div>
-          <div class="text-[11px] text-slate-500">EGLL • S8 • Shanwick • KJFK</div>
-        </button>
-
-        <button type="button" data-preset="man_ams" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-tech font-bold text-xs text-sky-400">KLM1074</span>
-            <span class="text-[10px] font-mono-tech text-slate-500">EU</span>
-          </div>
-          <div class="text-xs font-semibold text-slate-200 mt-1">Manchester → Amsterdam</div>
-          <div class="text-[11px] text-slate-500">EGCC • S2 • S6 • EHAM</div>
-        </button>
-
-        <button type="button" data-preset="stn_dub" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-tech font-bold text-xs text-sky-400">RYR412</span>
-            <span class="text-[10px] font-mono-tech text-slate-500">IRISH SEA</span>
-          </div>
-          <div class="text-xs font-semibold text-slate-200 mt-1">Stansted → Dublin</div>
-          <div class="text-[11px] text-slate-500">EGSS • S6 • S1 • EIDW</div>
-        </button>
-
-        <button type="button" data-preset="raf_na" class="preset-card text-left p-2.5 rounded-xl bg-[#080c14]/80 hover:bg-[#162033] border border-slate-800 hover:border-emerald-400/40 transition cursor-pointer">
-          <div class="flex items-center justify-between">
-            <span class="font-mono-tech font-bold text-xs text-emerald-400">RRR491</span>
-            <span class="text-[10px] font-mono-tech text-slate-500">MIL / N/A</span>
-          </div>
-          <div class="text-xs font-semibold text-slate-200 mt-1">RAF / Military / HEMS</div>
-          <div class="text-[11px] text-slate-500">N/A Route • Swanwick Mil</div>
-        </button>
+      <p class="text-[11px] text-slate-400 mb-3">
+        Pin your location to scan live ADS-B targets. Highlights include emergency squawks, air-ambulance callsigns, military jets and unusual large aircraft. Sector frequencies are estimates—not aircraft transmissions; squawks alone do not confirm an emergency.
+      </p>
+      <div id="interestingFlightsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div class="text-xs text-slate-500 py-4 text-center sm:col-span-2 lg:col-span-3">Pin your location to find notable flights within 35 NM.</div>
       </div>
     </section>
 
@@ -759,7 +718,7 @@
                 No Flight or Sector Selected
               </h2>
               <p id="vfoSubline" class="text-xs text-slate-400 leading-relaxed">
-                Enter a callsign/hex ID, choose Coming From / Going To airports, click a UK ACC sector on the map, or select a preset route above.
+                Enter a callsign/hex ID, choose Coming From / Going To airports, or click a UK ACC sector on the map.
               </p>
             </div>
 
@@ -1421,7 +1380,8 @@
       manualStepIndex: null,
       sequence: [],
       userLocation: null,
-      overheadAircraft: []
+      overheadAircraft: [],
+      overheadRadarRequestId: 0
     };
 
     // =========================================================================
@@ -1459,6 +1419,8 @@
       overheadPlaneCount: document.getElementById('overheadPlaneCount'),
       refreshOverheadRadarBtn: document.getElementById('refreshOverheadRadarBtn'),
       overheadAircraftList: document.getElementById('overheadAircraftList'),
+      interestingFlightCount: document.getElementById('interestingFlightCount'),
+      interestingFlightsList: document.getElementById('interestingFlightsList'),
       inspectMySectorBtn: document.getElementById('inspectMySectorBtn'),
       nearestAirportsList: document.getElementById('nearestAirportsList'),
 
@@ -1547,6 +1509,16 @@
         Math.sin(dLat / 2) * Math.sin(dLat / 2) +
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
     }
 
     function compassBearing(lat1, lon1, lat2, lon2) {
@@ -1978,7 +1950,7 @@
       renderDirectory();
 
       el.noticeDot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
-      el.noticeText.textContent = 'Standby mode — nothing selected. Enter a callsign/hex ID, pick airports, click My Location, or choose a preset route below.';
+      el.noticeText.textContent = 'Standby mode — nothing selected. Enter a callsign/hex ID, pick airports, or click My Location to find notable nearby flights.';
 
       if (showNotification) {
         showToast('All selections cleared and reset to standby.');
@@ -2101,27 +2073,109 @@
       });
     }
 
+    function getInterestingAircraftReasons(aircraft) {
+      const reasons = [];
+      const fighterTypes = ['F15', 'F16', 'F18', 'F22', 'F35', 'TYPH', 'TYHO', 'EURO', 'TORN', 'GRIP', 'MIG29', 'SU27', 'SU30'];
+      const widebodyTypes = ['A388', 'B744', 'B748', 'B77W', 'B77L', 'B773', 'B778', 'B779', 'B789', 'B78X', 'A359', 'A35K'];
+      const squawk = aircraft.squawk;
+
+      if (squawk === '7700') reasons.push('Emergency squawk 7700');
+      else if (squawk === '7600') reasons.push('Radio-failure squawk 7600');
+      else if (squawk === '7500') reasons.push('Special squawk 7500');
+
+      if (/(HELI.?MED|AIR.?AMB|AIRAMB|HEMS|MEDIC)/.test(aircraft.cs)) reasons.push('Air-ambulance / medical callsign');
+      if (fighterTypes.some(code => aircraft.type.includes(code))) reasons.push('Military jet');
+      if (/^(RRR|RFR|ASCOT|LAGR|NATO)/.test(aircraft.cs) && !reasons.includes('Military jet')) {
+        reasons.push('Military / government callsign');
+      }
+      if (aircraft.type === 'A388' || aircraft.type.includes('A380')) reasons.push('Airbus A380');
+      else if (widebodyTypes.some(code => aircraft.type.includes(code))) reasons.push('Widebody aircraft');
+
+      return reasons;
+    }
+
+    function trackOverheadAircraft(targetCs) {
+      state.callsign = targetCs;
+      el.callsignInput.value = targetCs;
+      el.clearCallsignBtn.classList.remove('hidden');
+      clearStaleAirportsForLiveCallsign();
+      runLiveTrack(false);
+    }
+
+    function renderInterestingFlights(aircraft, errorMessage = '') {
+      const notable = aircraft.filter(item => item.interestingReasons.length > 0);
+
+      if (errorMessage) {
+        el.interestingFlightCount.textContent = 'Unavailable';
+        el.interestingFlightsList.innerHTML = `<div class="text-xs text-rose-300 py-4 text-center sm:col-span-2 lg:col-span-3">${escapeHtml(errorMessage)}</div>`;
+        return;
+      }
+
+      el.interestingFlightCount.textContent = `${notable.length} notable`;
+      if (notable.length === 0) {
+        el.interestingFlightsList.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center sm:col-span-2 lg:col-span-3">No notable ADS-B targets detected within 35 NM right now.</div>`;
+        return;
+      }
+
+      el.interestingFlightsList.innerHTML = notable
+        .map(item => `
+          <div class="rounded-xl bg-[#101726] border border-amber-400/25 p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono-tech font-bold text-xs text-amber-300">${escapeHtml(item.cs)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono-tech text-[10px] text-slate-300">${escapeHtml(item.type)}</span>
+              </div>
+              <div class="text-[11px] text-amber-200 mt-1">${item.interestingReasons.map(escapeHtml).join(' • ')}</div>
+              <div class="text-[10px] font-mono-tech text-slate-400 mt-1">${item.distNm.toFixed(1)} NM • ${escapeHtml(item.altFt > 0 ? item.altFt.toLocaleString() + ' ft' : 'GND')} • Est. ${escapeHtml(item.matchedFreq)} MHz (${escapeHtml(item.sectorCode)})${item.squawk ? ` • Squawk ${escapeHtml(item.squawk)}` : ''}</div>
+            </div>
+            <button type="button" data-track-cs="${escapeHtml(item.cs)}" class="interesting-track-btn px-2.5 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/35 text-[11px] font-semibold shrink-0 transition cursor-pointer">Track</button>
+          </div>
+        `)
+        .join('');
+
+      el.interestingFlightsList.querySelectorAll('.interesting-track-btn').forEach(btn => {
+        btn.addEventListener('click', () => trackOverheadAircraft(btn.dataset.trackCs));
+      });
+    }
+
     async function fetchOverheadAircraftRadar(lat, lon) {
+      const requestId = ++state.overheadRadarRequestId;
       el.overheadAircraftList.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center animate-pulse">Scanning live ADS-B traffic within 35 NM...</div>`;
       let acList = [];
+      let scanError = '';
       try {
         const resp = await fetch(`/api/adsb/point?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&dist=35`);
-        if (resp.ok) {
-          const data = await resp.json();
-          const raw = data.ac || data.aircraft || [];
-          if (Array.isArray(raw)) {
-            acList = raw.filter(a => typeof a.lat === 'number' && typeof a.lon === 'number');
-          }
-        }
-      } catch (e) {
-        // Leave the list empty if the ADS-B proxy is unreachable
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const raw = data.ac || data.aircraft || [];
+        if (!Array.isArray(raw)) throw new Error('Unexpected ADS-B response');
+        acList = raw.filter(a =>
+          a &&
+          Number.isFinite(a.lat) &&
+          Number.isFinite(a.lon) &&
+          a.alt_baro !== 'ground' &&
+          haversineNm(lat, lon, a.lat, a.lon) <= 35
+        );
+      } catch (error) {
+        console.error('Unable to scan nearby ADS-B traffic:', error);
+        scanError = 'Unable to load nearby live ADS-B traffic. Try scanning again.';
+      }
+
+      if (requestId !== state.overheadRadarRequestId) return;
+
+      if (scanError) {
+        state.overheadAircraft = [];
+        el.overheadPlaneCount.textContent = '0 aircraft';
+        el.overheadAircraftList.innerHTML = `<div class="text-xs text-rose-300 py-4 text-center">${escapeHtml(scanError)}</div>`;
+        renderInterestingFlights([], scanError);
+        return;
       }
 
       const enriched = acList
         .map(ac => {
           const distNm = haversineNm(lat, lon, ac.lat, ac.lon);
           const brg = compassBearing(lat, lon, ac.lat, ac.lon);
-          const altRaw = ac.alt_baro === 'ground' ? 0 : Number(ac.alt_baro || ac.alt_geom || 0);
+          const altRaw = Number(ac.alt_baro || ac.alt_geom || 0);
           const sec = resolveUkSectorForCoords(ac.lat, ac.lon);
           const matchedFreq = sec
             ? altRaw < 19500
@@ -2130,22 +2184,32 @@
               ? sec.upperFreq
               : sec.freq
             : '124.600';
-          const cs = (ac.flight || ac.r || ac.hex || 'UNKNOWN').trim().toUpperCase();
-          return {
+          const cs = String(ac.flight || '').trim().toUpperCase() ||
+            String(ac.r || '').trim().toUpperCase() ||
+            String(ac.hex || 'UNKNOWN').trim().toUpperCase();
+          const type = String(ac.t || 'ACFT').trim().toUpperCase();
+          const squawk = String(ac.squawk || '').trim();
+          const item = {
             cs,
-            hex: (ac.hex || '').toUpperCase(),
-            type: ac.t || 'ACFT',
-            altFt: altRaw,
+            hex: String(ac.hex || '').toUpperCase(),
+            type,
+            squawk,
+            altFt: Number.isFinite(altRaw) ? altRaw : 0,
             distNm,
             brg,
             matchedFreq,
             sectorCode: sec ? sec.code : 'FIS'
+          };
+          return {
+            ...item,
+            interestingReasons: getInterestingAircraftReasons(item)
           };
         })
         .sort((a, b) => a.distNm - b.distNm);
 
       state.overheadAircraft = enriched;
       el.overheadPlaneCount.textContent = `${enriched.length} aircraft`;
+      renderInterestingFlights(enriched);
 
       if (enriched.length === 0) {
         el.overheadAircraftList.innerHTML = `<div class="text-xs text-slate-500 py-4 text-center">No airborne ADS-B targets detected within 35 NM right now.</div>`;
@@ -2159,17 +2223,17 @@
           <div class="rounded-xl bg-[#101726] border border-slate-800 p-2.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="font-mono-tech font-bold text-xs text-sky-300">${item.cs}</span>
-                <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono-tech text-[10px] text-slate-300">${item.type}</span>
-                <span class="font-mono-tech text-[11px] text-amber-400 font-semibold">${item.matchedFreq} MHz (${item.sectorCode})</span>
+                <span class="font-mono-tech font-bold text-xs text-sky-300">${escapeHtml(item.cs)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono-tech text-[10px] text-slate-300">${escapeHtml(item.type)}</span>
+                <span class="font-mono-tech text-[11px] text-amber-400 font-semibold">Est. ${escapeHtml(item.matchedFreq)} MHz (${escapeHtml(item.sectorCode)})</span>
               </div>
               <div class="text-[11px] font-mono-tech text-slate-400 mt-0.5">
-                ${item.distNm.toFixed(1)} NM (${item.brg}) • ${item.altFt > 0 ? item.altFt.toLocaleString() + ' ft' : 'GND'}
+                ${item.distNm.toFixed(1)} NM (${escapeHtml(item.brg)}) • ${item.altFt > 0 ? item.altFt.toLocaleString() + ' ft' : 'GND'}${item.squawk ? ` • Squawk ${escapeHtml(item.squawk)}` : ''}
               </div>
             </div>
             <button
               type="button"
-              data-track-cs="${item.cs}"
+              data-track-cs="${escapeHtml(item.cs)}"
               class="overhead-track-btn px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-[11px] font-semibold shrink-0 transition cursor-pointer"
             >
               Tune &amp; Track
@@ -2181,12 +2245,7 @@
 
       el.overheadAircraftList.querySelectorAll('.overhead-track-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const targetCs = btn.dataset.trackCs;
-          state.callsign = targetCs;
-          el.callsignInput.value = targetCs;
-          el.clearCallsignBtn.classList.remove('hidden');
-          clearStaleAirportsForLiveCallsign();
-          runLiveTrack(false);
+          trackOverheadAircraft(btn.dataset.trackCs);
         });
       });
     }
@@ -3153,7 +3212,7 @@
       el.vfoStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-mono-tech font-semibold bg-slate-800 text-slate-400 border border-slate-700';
       el.vfoSectorPill.classList.add('hidden');
       el.vfoHeadline.textContent = 'No Flight or Sector Selected';
-      el.vfoSubline.textContent = 'Enter a callsign/hex ID, choose Coming From / Going To airports, click a UK ACC sector on the map, or select a preset route above.';
+      el.vfoSubline.textContent = 'Enter a callsign/hex ID, choose Coming From / Going To airports, or click a UK ACC sector on the map.';
       el.copyVfoBtn.classList.add('hidden');
       el.metaUnit.textContent = '—';
       el.metaSector.textContent = '—';
@@ -3567,48 +3626,6 @@
         el.noticeText.textContent = `Selected ${UK_SECTORS[code].name} (${UK_SECTORS[code].freq} MHz).`;
         updateMapVisuals();
         renderOutput();
-      });
-    });
-
-    // One-Click Preset Routes
-    document.querySelectorAll('.preset-card').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.preset;
-        resetAllToBlank(false);
-
-        if (key === 'brs_edi') {
-          state.callsign = 'EZY604';
-          el.callsignInput.value = 'EZY604';
-          el.clearCallsignBtn.classList.remove('hidden');
-          chooseAirport('origin', 'EGGD');
-          chooseAirport('dest', 'EGPH');
-        } else if (key === 'lhr_jfk') {
-          state.callsign = 'BAW117';
-          el.callsignInput.value = 'BAW117';
-          el.clearCallsignBtn.classList.remove('hidden');
-          chooseAirport('origin', 'EGLL');
-          chooseAirport('dest', 'KJFK');
-        } else if (key === 'man_ams') {
-          state.callsign = 'KLM1074';
-          el.callsignInput.value = 'KLM1074';
-          el.clearCallsignBtn.classList.remove('hidden');
-          chooseAirport('origin', 'EGCC');
-          chooseAirport('dest', 'EHAM');
-        } else if (key === 'stn_dub') {
-          state.callsign = 'RYR412';
-          el.callsignInput.value = 'RYR412';
-          el.clearCallsignBtn.classList.remove('hidden');
-          chooseAirport('origin', 'EGSS');
-          chooseAirport('dest', 'EIDW');
-        } else if (key === 'raf_na') {
-          state.callsign = 'RRR491';
-          el.callsignInput.value = 'RRR491';
-          el.clearCallsignBtn.classList.remove('hidden');
-          enableNaMode('Military preset loaded — airport boxes auto-hidden.');
-        }
-
-        el.noticeDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
-        el.noticeText.textContent = `Loaded preset route for ${state.callsign}.`;
       });
     });
 
