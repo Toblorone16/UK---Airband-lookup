@@ -591,7 +591,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="airportSelectorsGrid">
           <!-- Coming From (Origin) Card -->
           <div class="panel-subcard p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
@@ -601,7 +601,7 @@
               <select
                 id="originCountrySelect"
                 autocomplete="off"
-                class="bg-[#101726] border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 outline-none cursor-pointer max-w-[180px]"
+                class="bg-[#101726] border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 outline-none cursor-pointer max-w-full w-full sm:w-auto"
               >
                 <option value="ALL" selected>All Countries (A–Z)</option>
                 <option value="GB">United Kingdom (GB / EG)</option>
@@ -638,7 +638,7 @@
 
           <!-- Going To (Destination) Card -->
           <div class="panel-subcard p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
@@ -648,7 +648,7 @@
               <select
                 id="destCountrySelect"
                 autocomplete="off"
-                class="bg-[#101726] border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 outline-none cursor-pointer max-w-[180px]"
+                class="bg-[#101726] border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 outline-none cursor-pointer max-w-full w-full sm:w-auto"
               >
                 <option value="ALL" selected>All Countries (A–Z)</option>
                 <option value="GB">United Kingdom (GB / EG)</option>
@@ -850,7 +850,7 @@
           <div class="flex items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="text-sm sm:text-base font-bold text-slate-100">UK ACC Sector Map (S1–S8 & N1–N9)</h3>
-              <p class="text-xs text-slate-400">Swanwick (EGTT) & Prestwick (EGPX) • Click any sector</p>
+              <p class="text-xs text-slate-400">Swanwick (EGTT) & Prestwick (EGPX) • Zoom in, then drag to move the map; click a sector</p>
             </div>
             <span id="mapBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono-tech bg-[#080c14] text-slate-400 border border-slate-800">
               No Sector
@@ -864,7 +864,7 @@
               <button type="button" id="mapZoomOutBtn" title="Zoom out" aria-label="Zoom out on map" class="w-8 h-8 rounded-md bg-[#162033] hover:bg-slate-700 text-slate-100 text-lg font-bold transition cursor-pointer">−</button>
               <button type="button" id="mapZoomResetBtn" title="Reset map view" aria-label="Reset map view" class="w-8 h-8 rounded-md bg-[#162033] hover:bg-slate-700 text-[10px] font-semibold text-slate-300 transition cursor-pointer">Reset</button>
             </div>
-            <svg id="ukAccMapSvg" viewBox="0 0 360 465" class="w-full h-auto max-h-[430px] select-none">
+            <svg id="ukAccMapSvg" viewBox="0 0 360 465" class="w-full h-auto max-h-[430px] select-none touch-none cursor-grab">
               <!-- Radar Range Rings & Crosshairs -->
               <circle cx="180" cy="240" r="190" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />
               <circle cx="180" cy="240" r="125" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />
@@ -1373,6 +1373,18 @@
       DE: 'Germany',
       AE: 'United Arab Emirates'
     };
+    const countryDisplayNames = typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(['en'], { type: 'region' })
+      : null;
+
+    function getCountryName(countryCode) {
+      const code = (countryCode || '').trim().toUpperCase();
+      if (!code) return 'Other';
+      if (COUNTRIES_MAP[code]) return COUNTRIES_MAP[code];
+      if (!countryDisplayNames || !/^[A-Z]{2}$/.test(code)) return code;
+      const name = countryDisplayNames.of(code);
+      return name && name !== 'Unknown Region' ? name : code;
+    }
 
     const UK_SECTORS = {
       S1: { code: 'S1', name: 'Swanwick S1 (Irish Sea / Wallasey)', unit: 'London Control (EGTT)', freq: '133.600', lowFreq: '120.525', upperFreq: '133.600', band: 'FL195–FL660', lat: 53.4, lon: -4.2, svgX: 104, svgY: 276 },
@@ -1436,6 +1448,10 @@
     };
 
     let mapZoom = 1;
+    let mapViewX = 0;
+    let mapViewY = 0;
+    let mapPointer = null;
+    let mapDidDrag = false;
 
     // =========================================================================
     // 3. DOM REFERENCES
@@ -1594,17 +1610,40 @@
       return { x, y };
     }
 
-    function setMapZoom(zoom) {
-      mapZoom = Math.max(1, Math.min(3, zoom));
+    function updateMapView() {
       const width = 360 / mapZoom;
       const height = 465 / mapZoom;
-      const x = (360 - width) / 2;
-      const y = (465 - height) / 2;
-      el.ukAccMapSvg.setAttribute('viewBox', `${x} ${y} ${width} ${height}`);
+      mapViewX = Math.max(0, Math.min(360 - width, mapViewX));
+      mapViewY = Math.max(0, Math.min(465 - height, mapViewY));
+      el.ukAccMapSvg.setAttribute('viewBox', `${mapViewX} ${mapViewY} ${width} ${height}`);
       el.mapZoomInBtn.disabled = mapZoom >= 3;
       el.mapZoomOutBtn.disabled = mapZoom <= 1;
       el.mapZoomInBtn.classList.toggle('opacity-40', el.mapZoomInBtn.disabled);
       el.mapZoomOutBtn.classList.toggle('opacity-40', el.mapZoomOutBtn.disabled);
+      el.ukAccMapSvg.classList.toggle('cursor-grab', mapZoom > 1);
+      el.ukAccMapSvg.classList.toggle('cursor-default', mapZoom <= 1);
+    }
+
+    function setMapZoom(zoom, anchorX, anchorY) {
+      const nextZoom = Math.max(1, Math.min(3, zoom));
+      if (anchorX === undefined || anchorY === undefined) {
+        anchorX = mapViewX + 180 / mapZoom;
+        anchorY = mapViewY + 232.5 / mapZoom;
+      }
+
+      const zoomRatio = mapZoom / nextZoom;
+      mapViewX = anchorX - (anchorX - mapViewX) * zoomRatio;
+      mapViewY = anchorY - (anchorY - mapViewY) * zoomRatio;
+      mapZoom = nextZoom;
+      updateMapView();
+    }
+
+    function getMapPointFromClient(clientX, clientY) {
+      const point = el.ukAccMapSvg.createSVGPoint();
+      point.x = clientX;
+      point.y = clientY;
+      const screenMatrix = el.ukAccMapSvg.getScreenCTM();
+      return screenMatrix ? point.matrixTransform(screenMatrix.inverse()) : null;
     }
 
     function resolveUkSectorForCoords(lat, lon) {
@@ -1787,7 +1826,7 @@
               name: name || ident,
               city: municipality || isoCountry,
               countryCode: isoCountry || 'XX',
-              countryName: COUNTRIES_MAP[isoCountry] || isoCountry || 'Other',
+              countryName: getCountryName(isoCountry),
               sector: sec ? sec.code : null,
               lat,
               lon,
@@ -1800,12 +1839,12 @@
           }
 
           const sortedCountries = Array.from(countrySet).sort((a, b) =>
-            (COUNTRIES_MAP[a] || a).localeCompare(COUNTRIES_MAP[b] || b)
+            getCountryName(a).localeCompare(getCountryName(b))
           );
           const optionsHtml =
             `<option value="ALL" selected>All Countries (${AIRPORTS_DB.length.toLocaleString()})</option>` +
             sortedCountries
-              .map(cc => `<option value="${cc}">${COUNTRIES_MAP[cc] || cc} (${cc})</option>`)
+              .map(cc => `<option value="${cc}">${getCountryName(cc)} (${cc})</option>`)
               .join('');
           el.originCountrySelect.innerHTML = optionsHtml;
           el.destCountrySelect.innerHTML = optionsHtml;
@@ -3703,8 +3742,65 @@
     // Interactive UK ACC Sector Map clicks
     el.mapZoomInBtn.addEventListener('click', () => setMapZoom(mapZoom + 0.25));
     el.mapZoomOutBtn.addEventListener('click', () => setMapZoom(mapZoom - 0.25));
-    el.mapZoomResetBtn.addEventListener('click', () => setMapZoom(1));
+    el.mapZoomResetBtn.addEventListener('click', () => {
+      mapZoom = 1;
+      mapViewX = 0;
+      mapViewY = 0;
+      updateMapView();
+    });
     setMapZoom(1);
+
+    el.ukAccMapSvg.addEventListener('wheel', event => {
+      event.preventDefault();
+      const point = getMapPointFromClient(event.clientX, event.clientY);
+      if (!point) return;
+      const zoomFactor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
+      setMapZoom(mapZoom * zoomFactor, point.x, point.y);
+    }, { passive: false });
+
+    el.ukAccMapSvg.addEventListener('pointerdown', event => {
+      if (mapZoom <= 1 || event.button !== 0) return;
+      mapPointer = {
+        id: event.pointerId,
+        clientX: event.clientX,
+        clientY: event.clientY,
+        viewX: mapViewX,
+        viewY: mapViewY
+      };
+      mapDidDrag = false;
+      el.ukAccMapSvg.setPointerCapture(event.pointerId);
+      el.ukAccMapSvg.classList.replace('cursor-grab', 'cursor-grabbing');
+    });
+
+    el.ukAccMapSvg.addEventListener('pointermove', event => {
+      if (!mapPointer || mapPointer.id !== event.pointerId) return;
+      const deltaX = event.clientX - mapPointer.clientX;
+      const deltaY = event.clientY - mapPointer.clientY;
+      if (Math.hypot(deltaX, deltaY) > 3) mapDidDrag = true;
+      const rect = el.ukAccMapSvg.getBoundingClientRect();
+      mapViewX = mapPointer.viewX - deltaX * (360 / mapZoom) / rect.width;
+      mapViewY = mapPointer.viewY - deltaY * (465 / mapZoom) / rect.height;
+      updateMapView();
+    });
+
+    function finishMapPan(event) {
+      if (!mapPointer || mapPointer.id !== event.pointerId) return;
+      mapPointer = null;
+      el.ukAccMapSvg.classList.replace('cursor-grabbing', 'cursor-grab');
+      if (mapDidDrag) {
+        window.setTimeout(() => { mapDidDrag = false; }, 0);
+      }
+      el.ukAccMapSvg.classList.toggle('cursor-grab', mapZoom > 1);
+      el.ukAccMapSvg.classList.toggle('cursor-default', mapZoom <= 1);
+    }
+
+    el.ukAccMapSvg.addEventListener('pointerup', finishMapPan);
+    el.ukAccMapSvg.addEventListener('pointercancel', finishMapPan);
+    el.ukAccMapSvg.addEventListener('click', event => {
+      if (!mapDidDrag) return;
+      event.stopPropagation();
+      mapDidDrag = false;
+    }, true);
 
     document.querySelectorAll('.sector-poly').forEach(poly => {
       poly.addEventListener('click', () => {
