@@ -1994,17 +1994,22 @@
     }
 
     function clearStaleAirportsForLiveCallsign() {
-      if (state.originIcao && state.originIcao !== 'NA') {
+      if (state.originIcao) {
         state.originIcao = null;
         el.originSearchInput.value = '';
         el.originStatusLine.textContent = 'Cleared for live callsign lookup';
         el.originStatusLine.className = 'text-[11px] font-mono-tech text-slate-500 truncate';
       }
-      if (state.destIcao && state.destIcao !== 'NA') {
+      if (state.destIcao) {
         state.destIcao = null;
         el.destSearchInput.value = '';
         el.destStatusLine.textContent = 'Cleared for live callsign lookup';
         el.destStatusLine.className = 'text-[11px] font-mono-tech text-slate-500 truncate';
+      }
+      if (state.naMode) {
+        state.naMode = false;
+        setAirportBoxesVisibility(false);
+        el.naToggleBtn.className = 'px-3.5 py-2.5 rounded-xl bg-[#162033] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold whitespace-nowrap transition cursor-pointer';
       }
     }
 
@@ -2182,7 +2187,7 @@
           const data = await resp.json();
           const raw = data.ac || data.aircraft || [];
           if (Array.isArray(raw)) {
-            acList = raw.filter(a => typeof a.lat === 'number' && typeof a.lon === 'number');
+            acList = raw.filter(a => typeof a.lat === 'number' && typeof a.lon === 'number' && a.alt_baro !== 'ground');
           }
         }
       } catch (e) {
@@ -2207,6 +2212,7 @@
             cs,
             hex: (ac.hex || '').toUpperCase(),
             type: ac.t || 'ACFT',
+            typeName: describeAircraftType(ac.t),
             altFt: altRaw,
             distNm,
             brg,
@@ -2214,6 +2220,7 @@
             sectorCode: sec ? sec.code : 'FIS'
           };
         })
+        .filter(item => item.distNm <= 35)
         .sort((a, b) => a.distNm - b.distNm);
 
       state.overheadAircraft = enriched;
@@ -2232,11 +2239,10 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <span class="font-mono-tech font-bold text-xs text-sky-300">${item.cs}</span>
-                <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono-tech text-[10px] text-slate-300">${item.type}</span>
                 <span class="font-mono-tech text-[11px] text-amber-400 font-semibold">${item.matchedFreq} MHz (${item.sectorCode})</span>
               </div>
               <div class="text-[11px] font-mono-tech text-slate-400 mt-0.5">
-                ${item.distNm.toFixed(1)} NM (${item.brg}) • ${item.altFt > 0 ? item.altFt.toLocaleString() + ' ft' : 'GND'}
+                ${item.typeName} (${item.type}) • ${item.distNm.toFixed(1)} NM (${item.brg}) • ${item.altFt > 0 ? item.altFt.toLocaleString() + ' ft' : 'Alt unknown'}
               </div>
             </div>
             <button
@@ -2441,6 +2447,62 @@
     let liveRefreshTimer = null;
     let lastRouteLookupMs = 0;
     const LIVE_REFRESH_MS = 8000;
+    const AIRCRAFT_TYPE_NAMES = {
+      A318: 'Airbus A318',
+      A319: 'Airbus A319',
+      A320: 'Airbus A320',
+      A20N: 'Airbus A320neo',
+      A321: 'Airbus A321',
+      A21N: 'Airbus A321neo',
+      A332: 'Airbus A330-200',
+      A333: 'Airbus A330-300',
+      A339: 'Airbus A330-900neo',
+      A343: 'Airbus A340-300',
+      A359: 'Airbus A350-900',
+      A35K: 'Airbus A350-1000',
+      A388: 'Airbus A380-800',
+      B733: 'Boeing 737-300',
+      B734: 'Boeing 737-400',
+      B735: 'Boeing 737-500',
+      B736: 'Boeing 737-600',
+      B737: 'Boeing 737-700',
+      B738: 'Boeing 737-800',
+      B739: 'Boeing 737-900',
+      B38M: 'Boeing 737 MAX 8',
+      B39M: 'Boeing 737 MAX 9',
+      B744: 'Boeing 747-400',
+      B748: 'Boeing 747-8',
+      B752: 'Boeing 757-200',
+      B763: 'Boeing 767-300',
+      B764: 'Boeing 767-400',
+      B772: 'Boeing 777-200',
+      B77W: 'Boeing 777-300ER',
+      B788: 'Boeing 787-8',
+      B789: 'Boeing 787-9',
+      B78X: 'Boeing 787-10',
+      E170: 'Embraer E170',
+      E175: 'Embraer E175',
+      E190: 'Embraer E190',
+      E195: 'Embraer E195',
+      E290: 'Embraer E190-E2',
+      E295: 'Embraer E195-E2',
+      AT43: 'ATR 42-300',
+      AT45: 'ATR 42-500',
+      AT72: 'ATR 72-200',
+      AT76: 'ATR 72-600',
+      DH8D: 'De Havilland Canada Dash 8-400',
+      CRJ9: 'Bombardier CRJ-900',
+      CRJX: 'Bombardier CRJ-1000',
+      C172: 'Cessna 172',
+      PC12: 'Pilatus PC-12',
+      PC24: 'Pilatus PC-24'
+    };
+
+    function describeAircraftType(typeCode) {
+      const code = String(typeCode || '').trim().toUpperCase();
+      if (!code || code === 'ACFT') return 'Aircraft type unavailable';
+      return AIRCRAFT_TYPE_NAMES[code] || `Aircraft type ${code}`;
+    }
 
     // Re-fetch the locked aircraft every few seconds so position, sector and frequency follow it
     function startLiveRefresh() {
@@ -2605,12 +2667,12 @@
       const needRoute = !state.originIcao || !state.destIcao;
       if (needRoute && (!isRefresh || Date.now() - lastRouteLookupMs > 30000)) {
         lastRouteLookupMs = Date.now();
-        fetchLiveRouteForCallsign(cs, seqId);
+        fetchLiveRouteForCallsign(cs, state.liveData.hex);
       }
 
       el.liveTelemetryBanner.classList.remove('hidden');
       el.liveBannerCallsign.textContent = cs;
-      el.liveBannerAircraft.textContent = `${type}${reg ? ' • ' + reg : ''}${hex ? ' • #' + hex : ''}`;
+      el.liveBannerAircraft.textContent = `${describeAircraftType(type)} (${type})${reg ? ' • ' + reg : ''}${hex ? ' • #' + hex : ''}`;
       el.liveBannerFeed.textContent = feedName;
       el.liveBannerCoords.textContent =
         `Pos: ${foundAc.lat.toFixed(4)}°, ${foundAc.lon.toFixed(4)}° • Alt: ${altFt > 0 ? altFt.toLocaleString() + ' ft' : 'GND'} • GS: ${gsKt} kt • HDG: ${trackDeg}°` +
@@ -2650,17 +2712,28 @@
       }
     }
 
-    async function fetchLiveRouteForCallsign(callsign, seqId) {
+    async function fetchLiveRouteForCallsign(callsign, aircraftHex) {
       try {
         const resp = await fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`);
-        // Not tied to liveQuerySeq: auto-refresh bumps that counter while this request is in flight
-        if (!resp.ok || !state.liveActive || state.liveData?.callsign !== callsign) return;
+        if (
+          !resp.ok ||
+          !state.liveActive ||
+          state.liveData?.callsign !== callsign ||
+          (aircraftHex && state.liveData?.hex !== aircraftHex)
+        ) return;
         const json = await resp.json();
         const route = json?.response?.flightroute;
         if (!route) return;
 
         const origIcao = (route.origin?.icao_code || '').toUpperCase();
         const destIcao = (route.destination?.icao_code || '').toUpperCase();
+        if (
+          !origIcao ||
+          !destIcao ||
+          origIcao === destIcao ||
+          !AIRPORTS_BY_ICAO.has(origIcao) ||
+          !AIRPORTS_BY_ICAO.has(destIcao)
+        ) return;
         let updated = false;
 
         if (!state.originIcao && origIcao && AIRPORTS_BY_ICAO.has(origIcao)) {
@@ -2668,7 +2741,7 @@
           state.originIcao = ap.icao;
           el.originSearchInput.value = `${ap.icao}${ap.iata ? ` (${ap.iata})` : ''} — ${ap.name}`;
           const ch = resolveAirportChannels(ap)[0];
-          el.originStatusLine.textContent = `${ap.icao} • Auto-detected Origin${ch ? ' (' + ch.freq + ' MHz)' : ''}`;
+          el.originStatusLine.textContent = `${ap.icao} • Route database (unverified)${ch ? ' • ' + ch.freq + ' MHz' : ''}`;
           el.originStatusLine.className = 'text-[11px] font-mono-tech text-sky-400 truncate';
           updated = true;
         }
@@ -2677,7 +2750,7 @@
           state.destIcao = ap.icao;
           el.destSearchInput.value = `${ap.icao}${ap.iata ? ` (${ap.iata})` : ''} — ${ap.name}`;
           const ch = resolveAirportChannels(ap)[0];
-          el.destStatusLine.textContent = `${ap.icao} • Auto-detected Dest${ch ? ' (' + ch.freq + ' MHz)' : ''}`;
+          el.destStatusLine.textContent = `${ap.icao} • Route database (unverified)${ch ? ' • ' + ch.freq + ' MHz' : ''}`;
           el.destStatusLine.className = 'text-[11px] font-mono-tech text-emerald-400 truncate';
           updated = true;
         }
@@ -3162,7 +3235,7 @@
           primary.freq,
           phaseLabel,
           primary.sectorCode || (ld.sector ? ld.sector.code : 'LIVE GPS'),
-          `${ld.callsign} (${ld.type}) — ${primary.unit}`,
+          `${ld.callsign} — ${describeAircraftType(ld.type)} (${ld.type}) — ${primary.unit}`,
           `Pos ${ld.lat.toFixed(3)}°, ${ld.lon.toFixed(3)}° • ${ld.altFt > 0 ? ld.altFt.toLocaleString() + ' ft' : 'Ground'}${distDetail}`,
           primary.unit,
           primary.sectorCode || (ld.sector ? ld.sector.code : 'GPS'),
