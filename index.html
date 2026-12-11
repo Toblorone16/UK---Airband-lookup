@@ -1377,6 +1377,7 @@
       altitudeBand: 'ALL',
       liveActive: false,
       liveData: null,
+      liveLookupQuery: null,
       manualStepIndex: null,
       sequence: [],
       userLocation: null,
@@ -1894,17 +1895,18 @@
     }
 
     function clearStaleAirportsForLiveCallsign() {
-      if (state.originIcao && state.originIcao !== 'NA') {
+      if (state.originIcao || state.destIcao || state.naMode) {
         state.originIcao = null;
+        state.destIcao = null;
+        state.naMode = false;
         el.originSearchInput.value = '';
+        el.destSearchInput.value = '';
         el.originStatusLine.textContent = 'Cleared for live callsign lookup';
         el.originStatusLine.className = 'text-[11px] font-mono-tech text-slate-500 truncate';
-      }
-      if (state.destIcao && state.destIcao !== 'NA') {
-        state.destIcao = null;
-        el.destSearchInput.value = '';
         el.destStatusLine.textContent = 'Cleared for live callsign lookup';
         el.destStatusLine.className = 'text-[11px] font-mono-tech text-slate-500 truncate';
+        el.naToggleBtn.className = 'px-3.5 py-2.5 rounded-xl bg-[#162033] hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold whitespace-nowrap transition cursor-pointer';
+        setAirportBoxesVisibility(false);
       }
     }
 
@@ -1912,6 +1914,7 @@
       stopLiveRefresh();
       liveQuerySeq++;
       state.callsign = '';
+      state.liveLookupQuery = null;
       state.originIcao = null;
       state.destIcao = null;
       state.naMode = false;
@@ -2076,7 +2079,7 @@
     function getInterestingAircraftReasons(aircraft) {
       const reasons = [];
       const fighterTypes = ['F15', 'F16', 'F18', 'F22', 'F35', 'TYPH', 'TYHO', 'EURO', 'TORN', 'GRIP', 'MIG29', 'SU27', 'SU30'];
-      const widebodyTypes = ['A388', 'B744', 'B748', 'B77W', 'B77L', 'B773', 'B778', 'B779', 'B789', 'B78X', 'A359', 'A35K'];
+      const widebodyTypes = ['A388', 'B744', 'B748', 'B77W', 'B77L', 'B77F', 'B773', 'B778', 'B779', 'B789', 'B78X', 'A359', 'A35K'];
       const squawk = aircraft.squawk;
 
       if (squawk === '7700') reasons.push('Emergency squawk 7700');
@@ -2088,18 +2091,84 @@
       if (/^(RRR|RFR|ASCOT|LAGR|NATO)/.test(aircraft.cs) && !reasons.includes('Military jet')) {
         reasons.push('Military / government callsign');
       }
-      if (aircraft.type === 'A388' || aircraft.type.includes('A380')) reasons.push('Airbus A380');
-      else if (widebodyTypes.some(code => aircraft.type.includes(code))) reasons.push('Widebody aircraft');
+      if (aircraft.type === 'A388' || aircraft.type.includes('A380')) {
+        reasons.push(getAircraftModelName(aircraft.type) || 'Airbus A380');
+      } else if (widebodyTypes.some(code => aircraft.type.includes(code))) {
+        reasons.push(`Widebody — ${getAircraftModelName(aircraft.type) || aircraft.type}`);
+      }
 
       return reasons;
     }
 
-    function trackOverheadAircraft(targetCs) {
+    const AIRCRAFT_TYPE_NAMES = {
+      A380: 'Airbus A380',
+      A388: 'Airbus A380-800',
+      A359: 'Airbus A350-900',
+      A35K: 'Airbus A350-1000',
+      A332: 'Airbus A330-200',
+      A333: 'Airbus A330-300',
+      A338: 'Airbus A330-800neo',
+      A339: 'Airbus A330-900neo',
+      A320: 'Airbus A320',
+      A20N: 'Airbus A320neo',
+      A321: 'Airbus A321',
+      A21N: 'Airbus A321neo',
+      A319: 'Airbus A319',
+      B744: 'Boeing 747-400',
+      B748: 'Boeing 747-8',
+      B752: 'Boeing 757-200',
+      B763: 'Boeing 767-300',
+      B764: 'Boeing 767-400',
+      B772: 'Boeing 777-200',
+      B77L: 'Boeing 777-200LR',
+      B77F: 'Boeing 777 Freighter',
+      B773: 'Boeing 777-300',
+      B77W: 'Boeing 777-300ER',
+      B778: 'Boeing 777-8',
+      B779: 'Boeing 777-9',
+      B788: 'Boeing 787-8',
+      B789: 'Boeing 787-9',
+      B78X: 'Boeing 787-10',
+      B738: 'Boeing 737-800',
+      B38M: 'Boeing 737 MAX 8',
+      B739: 'Boeing 737-900',
+      E190: 'Embraer E190',
+      E195: 'Embraer E195',
+      E295: 'Embraer E195-E2',
+      DH8D: 'Dash 8 Q400',
+      AT76: 'ATR 72-600',
+      C17: 'Boeing C-17 Globemaster III',
+      A400: 'Airbus A400M',
+      TYPH: 'Eurofighter Typhoon',
+      TYHO: 'Eurofighter Typhoon',
+      EURO: 'Eurofighter Typhoon',
+      F15: 'McDonnell Douglas F-15 Eagle',
+      F16: 'General Dynamics F-16 Fighting Falcon',
+      F18: 'McDonnell Douglas F/A-18 Hornet',
+      F22: 'Lockheed Martin F-22 Raptor',
+      F35: 'Lockheed Martin F-35 Lightning II',
+      TORN: 'Panavia Tornado',
+      GRIP: 'Saab JAS 39 Gripen',
+      MIG29: 'Mikoyan MiG-29',
+      SU27: 'Sukhoi Su-27',
+      SU30: 'Sukhoi Su-30'
+    };
+
+    function getAircraftModelName(type) {
+      const code = String(type || '').trim().toUpperCase();
+      return Object.hasOwn(AIRCRAFT_TYPE_NAMES, code) ? AIRCRAFT_TYPE_NAMES[code] : '';
+    }
+
+    function trackOverheadAircraft(targetCs, targetHex) {
       state.callsign = targetCs;
       el.callsignInput.value = targetCs;
       el.clearCallsignBtn.classList.remove('hidden');
       clearStaleAirportsForLiveCallsign();
-      runLiveTrack(false);
+      stopLiveRefresh();
+      state.liveActive = false;
+      state.liveData = null;
+      const hex = String(targetHex || '').trim().toUpperCase();
+      runLiveTrack(false, false, /^[0-9A-F]{6}$/.test(hex) ? hex : targetCs);
     }
 
     function renderInterestingFlights(aircraft, errorMessage = '') {
@@ -2124,17 +2193,18 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-mono-tech font-bold text-xs text-amber-300">${escapeHtml(item.cs)}</span>
                 <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono-tech text-[10px] text-slate-300">${escapeHtml(item.type)}</span>
+                ${getAircraftModelName(item.type) ? `<span class="text-[11px] text-slate-300">${escapeHtml(getAircraftModelName(item.type))}</span>` : ''}
               </div>
               <div class="text-[11px] text-amber-200 mt-1">${item.interestingReasons.map(escapeHtml).join(' • ')}</div>
               <div class="text-[10px] font-mono-tech text-slate-400 mt-1">${item.distNm.toFixed(1)} NM • ${escapeHtml(item.altFt > 0 ? item.altFt.toLocaleString() + ' ft' : 'GND')} • Est. ${escapeHtml(item.matchedFreq)} MHz (${escapeHtml(item.sectorCode)})${item.squawk ? ` • Squawk ${escapeHtml(item.squawk)}` : ''}</div>
             </div>
-            <button type="button" data-track-cs="${escapeHtml(item.cs)}" class="interesting-track-btn px-2.5 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/35 text-[11px] font-semibold shrink-0 transition cursor-pointer">Track</button>
+            <button type="button" data-track-cs="${escapeHtml(item.cs)}" data-track-hex="${escapeHtml(item.hex)}" class="interesting-track-btn px-2.5 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/35 text-[11px] font-semibold shrink-0 transition cursor-pointer">Track</button>
           </div>
         `)
         .join('');
 
       el.interestingFlightsList.querySelectorAll('.interesting-track-btn').forEach(btn => {
-        btn.addEventListener('click', () => trackOverheadAircraft(btn.dataset.trackCs));
+        btn.addEventListener('click', () => trackOverheadAircraft(btn.dataset.trackCs, btn.dataset.trackHex));
       });
     }
 
@@ -2222,9 +2292,10 @@
           item => `
           <div class="rounded-xl bg-[#101726] border border-slate-800 p-2.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="font-mono-tech font-bold text-xs text-sky-300">${escapeHtml(item.cs)}</span>
                 <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono-tech text-[10px] text-slate-300">${escapeHtml(item.type)}</span>
+                ${getAircraftModelName(item.type) ? `<span class="text-[11px] text-slate-300">${escapeHtml(getAircraftModelName(item.type))}</span>` : ''}
                 <span class="font-mono-tech text-[11px] text-amber-400 font-semibold">Est. ${escapeHtml(item.matchedFreq)} MHz (${escapeHtml(item.sectorCode)})</span>
               </div>
               <div class="text-[11px] font-mono-tech text-slate-400 mt-0.5">
@@ -2234,6 +2305,7 @@
             <button
               type="button"
               data-track-cs="${escapeHtml(item.cs)}"
+              data-track-hex="${escapeHtml(item.hex)}"
               class="overhead-track-btn px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-[11px] font-semibold shrink-0 transition cursor-pointer"
             >
               Tune &amp; Track
@@ -2245,7 +2317,7 @@
 
       el.overheadAircraftList.querySelectorAll('.overhead-track-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          trackOverheadAircraft(btn.dataset.trackCs);
+          trackOverheadAircraft(btn.dataset.trackCs, btn.dataset.trackHex);
         });
       });
     }
@@ -2425,6 +2497,7 @@
 
     let autoTrackDebounceTimer = null;
     let liveQuerySeq = 0;
+    let liveSelectionSeq = 0;
     let liveRefreshTimer = null;
     let lastRouteLookupMs = 0;
     const LIVE_REFRESH_MS = 8000;
@@ -2502,14 +2575,16 @@
       }
     }
 
-    async function runLiveTrack(isSilent = false, isRefresh = false) {
-      const rawQuery = el.callsignInput.value.trim().toUpperCase();
+    async function runLiveTrack(isSilent = false, isRefresh = false, queryOverride = '') {
+      const rawQuery = String(queryOverride || (isRefresh && state.liveLookupQuery) || el.callsignInput.value).trim().toUpperCase();
       if (!rawQuery) {
         if (!isSilent) showToast('Enter a flight callsign, registration, or 6-hex ICAO ID first.');
         return;
       }
 
       const seqId = ++liveQuerySeq;
+      if (!isRefresh) state.liveLookupQuery = rawQuery;
+      const selectionId = isRefresh ? liveSelectionSeq : ++liveSelectionSeq;
       if (!isRefresh) {
         el.trackLiveBtnLabel.textContent = 'Tracking...';
         clearStaleAirportsForLiveCallsign();
@@ -2588,9 +2663,10 @@
       // Attempt live route lookup (Origin & Destination ICAO) from adsbdb.com if user hasn't manually set both
       // Look up origin/destination; during auto-refresh retry at most every 30 s until the route is known
       const needRoute = !state.originIcao || !state.destIcao;
-      if (needRoute && (!isRefresh || Date.now() - lastRouteLookupMs > 30000)) {
+      const routeCallsign = String(foundAc.flight || '').trim().toUpperCase();
+      if (needRoute && routeCallsign && (!isRefresh || Date.now() - lastRouteLookupMs > 30000)) {
         lastRouteLookupMs = Date.now();
-        fetchLiveRouteForCallsign(cs, seqId);
+        fetchLiveRouteForCallsign(routeCallsign, hex, selectionId);
       }
 
       el.liveTelemetryBanner.classList.remove('hidden');
@@ -2635,12 +2711,17 @@
       }
     }
 
-    async function fetchLiveRouteForCallsign(callsign, seqId) {
+    async function fetchLiveRouteForCallsign(callsign, hex, selectionId) {
       try {
         const resp = await fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(callsign)}`);
-        // Not tied to liveQuerySeq: auto-refresh bumps that counter while this request is in flight
-        if (!resp.ok || !state.liveActive || state.liveData?.callsign !== callsign) return;
+        if (!resp.ok || !state.liveActive || liveSelectionSeq !== selectionId) return;
         const json = await resp.json();
+        if (
+          !state.liveActive ||
+          liveSelectionSeq !== selectionId ||
+          state.liveData?.callsign !== callsign ||
+          (hex && state.liveData?.hex !== hex)
+        ) return;
         const route = json?.response?.flightroute;
         if (!route) return;
 
