@@ -1044,6 +1044,20 @@
     </section>
   </main>
 
+  <main id="airportDetailPage" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-5">
+    <a href="index.html" class="inline-flex items-center gap-2 text-sm text-emerald-300 hover:text-emerald-200 font-semibold mb-4">
+      <span aria-hidden="true">←</span> Back to airband lookup
+    </a>
+    <section class="panel-card p-5 sm:p-7 space-y-6">
+      <div id="airportDetailContent" aria-live="polite">
+        <p class="text-sm text-slate-400">Loading airport details...</p>
+      </div>
+      <p class="text-[11px] text-slate-500 border-t border-slate-800 pt-4">
+        Frequencies are static reference data and may be incomplete or out of date. Verify current operational frequencies against official aeronautical publications. Receive only; never transmit.
+      </p>
+    </section>
+  </main>
+
   <!-- Compact Compliance Footer -->
   <footer class="border-t border-slate-800/90 bg-[#080c14]/95 py-4 px-4 sm:px-6 lg:px-8 mt-6">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
@@ -1331,6 +1345,7 @@
 
     // Live mutable AIRPORTS_DB starts with curated airports & merges full worldwide ADS-B dataset
     let AIRPORTS_DB = [...CURATED_AIRPORTS];
+    let AIRPORTS_DB_LOADED = false;
     const AIRPORTS_BY_ICAO = new Map();
     CURATED_AIRPORTS.forEach(ap => AIRPORTS_BY_ICAO.set(ap.icao, ap));
     const GLOBAL_FREQS_BY_ICAO = new Map();
@@ -1758,6 +1773,17 @@
       });
     }
 
+    function getAirportDataFrequencies(ap) {
+      const channels = [...(ap.channels || []), ...(GLOBAL_ALL_FREQS_BY_ICAO.get(ap.icao) || [])];
+      const seen = new Set();
+      return channels.filter(channel => {
+        const key = `${channel.freq}|${channel.unit}|${channel.role}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
     function getAirportFrequencyLabel(channel) {
       const description = `${channel.unit} ${channel.role} ${channel.phase}`.toUpperCase();
       if (description.includes('ATIS')) return 'ATIS';
@@ -1857,12 +1883,20 @@
             const name = (cols[3] || '').trim();
             const lat = parseFloat(cols[4]);
             const lon = parseFloat(cols[5]);
+            const elevationFt = parseFloat(cols[6]);
             const isoCountry = (cols[8] || '').trim().toUpperCase();
+            const regionCode = (cols[9] || '').trim();
             const municipality = (cols[10] || '').trim();
             const iata = (cols[13] || '').trim().toUpperCase();
 
             if (!ident || type === 'closed' || isNaN(lat) || isNaN(lon)) continue;
-            if (AIRPORTS_BY_ICAO.has(ident)) continue;
+            const existingAirport = AIRPORTS_BY_ICAO.get(ident);
+            if (existingAirport) {
+              existingAirport.type = type;
+              existingAirport.elevationFt = Number.isFinite(elevationFt) ? elevationFt : null;
+              existingAirport.regionCode = regionCode;
+              continue;
+            }
 
             const sec = resolveUkSectorForCoords(lat, lon);
             const apObj = {
@@ -1873,6 +1907,9 @@
               countryCode: isoCountry || 'XX',
               countryName: COUNTRIES_MAP[isoCountry] || isoCountry || 'Other',
               sector: sec ? sec.code : null,
+              type,
+              elevationFt: Number.isFinite(elevationFt) ? elevationFt : null,
+              regionCode,
               lat,
               lon,
               channels: GLOBAL_FREQS_BY_ICAO.get(ident) || null
@@ -1904,6 +1941,8 @@
         el.adsbDbCountBadge.textContent = `${AIRPORTS_DB.length} airfields ready`;
       }
       updateAirportMapPins();
+      AIRPORTS_DB_LOADED = true;
+      renderAirportDetailPage();
     }
 
     function populateAirportDropdown(side) {
@@ -2194,28 +2233,23 @@
         .map(({ ap, distNm }) => {
           const channels = resolveAirportChannels(ap);
           const primary = channels[0];
-          const airportFrequencies = getAirportFrequencies(ap);
-          const detailsId = `near-ap-frequencies-${ap.icao.replace(/[^A-Z0-9_-]/gi, '')}`;
           // Minimum aircraft altitude (ft) required for VHF line-of-sight: d ≈ 1.23 * sqrt(h) => h ≈ (d / 1.23)^2
           const minAltFt = Math.max(500, Math.round(Math.pow(distNm / 1.23, 2) / 100) * 100);
           const groundRx = distNm <= 18 ? 'Ground / Tower Rx Likely' : `Aircraft Rx ≥ ${minAltFt.toLocaleString()} ft`;
           return `
             <div class="rounded-xl bg-[#101726] border border-slate-800 p-2.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  class="near-ap-toggle-btn min-w-0 text-left cursor-pointer"
-                  data-details-id="${detailsId}"
-                  aria-expanded="false"
-                  aria-controls="${detailsId}"
+                <a
+                  href="index.html?airport=${encodeURIComponent(ap.icao)}"
+                  class="min-w-0 text-left hover:opacity-80 transition"
                 >
                   <span class="block text-xs font-bold text-slate-100 truncate">
                     <span class="font-mono-tech text-emerald-400">${escapeHtml(ap.icao)}</span> • ${escapeHtml(ap.name)}
                   </span>
                   <span class="block text-[11px] text-slate-400 font-mono-tech mt-0.5">
-                    ${distNm.toFixed(1)} NM • ${escapeHtml(groundRx)} • Click for frequencies
+                    ${distNm.toFixed(1)} NM • ${escapeHtml(groundRx)} • Click for airport details
                   </span>
-                </button>
+                </a>
                 <button
                   type="button"
                   data-near-icao="${escapeHtml(ap.icao)}"
@@ -2224,43 +2258,101 @@
                   ${primary ? escapeHtml(primary.freq) : 'Tune'}
                 </button>
               </div>
-              <div id="${detailsId}" class="near-ap-frequencies hidden border-t border-slate-800 pt-2 space-y-1.5">
-                ${airportFrequencies.map(channel => `
-                  <div class="flex items-start justify-between gap-3 rounded-lg bg-[#080c14]/70 px-2.5 py-2">
-                    <div class="min-w-0">
-                      <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-300">${escapeHtml(getAirportFrequencyLabel(channel))}</span>
-                        <span class="text-[10px] text-slate-400">${escapeHtml(channel.unit)}</span>
-                      </div>
-                      <div class="text-[11px] text-slate-300 mt-0.5">${escapeHtml(channel.role)}</div>
-                      <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(channel.band)}</div>
-                    </div>
-                    <span class="font-mono-tech text-xs font-bold text-amber-300 shrink-0">${escapeHtml(channel.freq)} MHz</span>
-                  </div>
-                `).join('')}
-                ${airportFrequencies.length === 0 ? '<div class="text-[11px] text-slate-500 py-2">No frequency data available for this airfield.</div>' : ''}
-                <div class="text-[10px] text-slate-500">Frequencies shown are those available in the airport data.</div>
-              </div>
             </div>
           `;
         })
         .join('');
-
-      el.nearestAirportsList.querySelectorAll('.near-ap-toggle-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const details = document.getElementById(btn.dataset.detailsId);
-          if (!details) return;
-          const expanded = btn.getAttribute('aria-expanded') === 'true';
-          btn.setAttribute('aria-expanded', String(!expanded));
-          details.classList.toggle('hidden', expanded);
-        });
-      });
 
       el.nearestAirportsList.querySelectorAll('.near-ap-tune-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           chooseAirport('origin', btn.dataset.nearIcao);
         });
       });
+    }
+
+    function initializeAirportDetailPage() {
+      const airportIcao = new URLSearchParams(window.location.search).get('airport');
+      if (!airportIcao) return;
+      document.getElementById('mainWorkspace').classList.add('hidden');
+      document.getElementById('airportDetailPage').classList.remove('hidden');
+      document.title = 'Airport Details | Global & UK Airband Flight Frequency Lookup';
+      renderAirportDetailPage(airportIcao.trim().toUpperCase());
+    }
+
+    function renderAirportDetailPage(airportIcao = new URLSearchParams(window.location.search).get('airport')?.trim().toUpperCase()) {
+      if (!airportIcao) return;
+      const content = document.getElementById('airportDetailContent');
+      if (!content) return;
+      const ap = AIRPORTS_BY_ICAO.get(airportIcao);
+      if (!ap) {
+        if (!AIRPORTS_DB_LOADED) {
+          content.innerHTML = '<p class="text-sm text-slate-400">Loading airport details...</p>';
+          return;
+        }
+        content.innerHTML = `
+          <h1 class="text-xl font-bold text-slate-100">Airport not found</h1>
+          <p class="text-sm text-slate-400 mt-2">No airport with identifier ${escapeHtml(airportIcao)} was found in the available airport data.</p>
+        `;
+        return;
+      }
+
+      const airportFrequencies = getAirportDataFrequencies(ap);
+      const airportType = ap.type ? ap.type.replace(/_/g, ' ') : 'Airport';
+      const location = [ap.city, ap.regionCode, ap.countryName].filter(Boolean).join(', ');
+      const details = [
+        ['ICAO', ap.icao],
+        ...(ap.iata ? [['IATA', ap.iata]] : []),
+        ['Type', airportType],
+        ...(location ? [['Location', location]] : []),
+        ...(Number.isFinite(ap.elevationFt) ? [['Elevation', `${ap.elevationFt.toLocaleString()} ft`]] : []),
+        ...(typeof ap.lat === 'number' && typeof ap.lon === 'number'
+          ? [['Coordinates', `${ap.lat.toFixed(4)}, ${ap.lon.toFixed(4)}`]]
+          : [])
+      ];
+
+      content.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="font-mono-tech text-xs font-bold tracking-wider text-emerald-400">${escapeHtml(ap.icao)}</p>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-100 mt-1">${escapeHtml(ap.name)}</h1>
+            <p class="text-sm text-slate-400 mt-1">${escapeHtml(location || ap.countryName || '')}</p>
+          </div>
+        </div>
+        <section class="space-y-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">About this airport</h2>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${details.map(([label, value]) => `
+              <div class="rounded-lg bg-[#080c14]/70 border border-slate-800 px-3 py-2">
+                <dt class="text-[10px] uppercase tracking-wide text-slate-500">${escapeHtml(label)}</dt>
+                <dd class="text-sm text-slate-200 mt-0.5">${escapeHtml(value)}</dd>
+              </div>
+            `).join('')}
+          </dl>
+        </section>
+        <section class="space-y-3">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Airband frequencies</h2>
+            <p class="text-xs text-slate-400 mt-1">Tower, approach, LARS, ground and other frequencies where listed.</p>
+          </div>
+          ${airportFrequencies.length ? `
+            <div class="space-y-2">
+              ${airportFrequencies.map(channel => `
+                <div class="flex items-start justify-between gap-3 rounded-xl bg-[#080c14]/70 border border-slate-800 px-3 py-3">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-300">${escapeHtml(getAirportFrequencyLabel(channel))}</span>
+                      <span class="text-[10px] text-slate-400">${escapeHtml(channel.unit)}</span>
+                    </div>
+                    <p class="text-sm text-slate-200 mt-1">${escapeHtml(channel.role)}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(channel.band)}</p>
+                  </div>
+                  <span class="font-mono-tech text-base font-bold text-amber-300 shrink-0">${escapeHtml(channel.freq)} MHz</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<p class="rounded-lg bg-[#080c14]/70 border border-slate-800 px-3 py-4 text-sm text-slate-400">No frequency data is available for this airport.</p>'}
+        </section>
+      `;
     }
 
     function getInterestingAircraftReasons(aircraft) {
@@ -4115,6 +4207,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       syncFixedHeaderOffset();
+      initializeAirportDetailPage();
       resetAllToBlank(false);
       updateAirportMapPins();
       loadGlobalAdsbAirports();
