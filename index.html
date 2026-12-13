@@ -803,7 +803,7 @@
           <div class="flex items-center justify-between gap-2 mb-3">
             <div>
               <h3 class="text-sm sm:text-base font-bold text-slate-100">UK ACC Sector Map (S1–S8 & N1–N9)</h3>
-              <p class="text-xs text-slate-400">Swanwick (EGTT) & Prestwick (EGPX) • Click any sector</p>
+              <p class="text-xs text-slate-400">Swanwick (EGTT) & Prestwick (EGPX) • Scroll to zoom, drag to pan, click a sector</p>
             </div>
             <span id="mapBadge" class="px-2.5 py-1 rounded-lg text-xs font-mono-tech bg-[#080c14] text-slate-400 border border-slate-800">
               No Sector
@@ -1455,6 +1455,7 @@
       userPinCore: document.getElementById('userPinCore'),
       userPinLabelGroup: document.getElementById('userPinLabelGroup'),
       userPinLabelText: document.getElementById('userPinLabelText'),
+      ukAccMapSvg: document.getElementById('ukAccMapSvg'),
       airportPinsLayer: document.getElementById('airportPinsLayer'),
       nearbyAircraftPinsLayer: document.getElementById('nearbyAircraftPinsLayer'),
       showAirportPins: document.getElementById('showAirportPins'),
@@ -3933,6 +3934,96 @@
     // Interactive UK ACC Sector Map clicks
     el.showAirportPins.addEventListener('change', updateAirportMapPins);
     el.showNearbyAircraftPins.addEventListener('change', updateNearbyAircraftMapPins);
+
+    const MAP_VIEWBOX_WIDTH = 360;
+    const MAP_VIEWBOX_HEIGHT = 465;
+    const MAP_MIN_VIEWBOX_WIDTH = 90;
+    let mapViewBox = { x: 0, y: 0, width: MAP_VIEWBOX_WIDTH, height: MAP_VIEWBOX_HEIGHT };
+    let mapPointer = null;
+    let suppressMapClick = false;
+    el.ukAccMapSvg.style.touchAction = 'none';
+    el.ukAccMapSvg.style.cursor = 'grab';
+
+    function setMapViewBox(x, y, width) {
+      const boundedWidth = Math.max(MAP_MIN_VIEWBOX_WIDTH, Math.min(MAP_VIEWBOX_WIDTH, width));
+      const height = boundedWidth * MAP_VIEWBOX_HEIGHT / MAP_VIEWBOX_WIDTH;
+      mapViewBox = {
+        x: Math.max(0, Math.min(MAP_VIEWBOX_WIDTH - boundedWidth, x)),
+        y: Math.max(0, Math.min(MAP_VIEWBOX_HEIGHT - height, y)),
+        width: boundedWidth,
+        height
+      };
+      el.ukAccMapSvg.setAttribute(
+        'viewBox',
+        `${mapViewBox.x} ${mapViewBox.y} ${mapViewBox.width} ${mapViewBox.height}`
+      );
+    }
+
+    el.ukAccMapSvg.addEventListener('wheel', event => {
+      event.preventDefault();
+      const rect = el.ukAccMapSvg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const xRatio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      const yRatio = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+      const factor = Math.exp(Math.max(-600, Math.min(600, event.deltaY)) * 0.001);
+      const width = Math.max(MAP_MIN_VIEWBOX_WIDTH, Math.min(MAP_VIEWBOX_WIDTH, mapViewBox.width * factor));
+      const height = width * MAP_VIEWBOX_HEIGHT / MAP_VIEWBOX_WIDTH;
+      const focusX = mapViewBox.x + xRatio * mapViewBox.width;
+      const focusY = mapViewBox.y + yRatio * mapViewBox.height;
+      setMapViewBox(focusX - xRatio * width, focusY - yRatio * height, width);
+    }, { passive: false });
+
+    el.ukAccMapSvg.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      const rect = el.ukAccMapSvg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      mapPointer = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        startViewX: mapViewBox.x,
+        startViewY: mapViewBox.y,
+        startWidth: mapViewBox.width,
+        startHeight: mapViewBox.height,
+        rect,
+        captureTarget: typeof event.target?.setPointerCapture === 'function' ? event.target : el.ukAccMapSvg,
+        moved: false
+      };
+      if (Number.isInteger(event.pointerId) && mapPointer.captureTarget.setPointerCapture) {
+        mapPointer.captureTarget.setPointerCapture(event.pointerId);
+      }
+    });
+
+    el.ukAccMapSvg.addEventListener('pointermove', event => {
+      if (!mapPointer || mapPointer.id !== event.pointerId) return;
+      const deltaX = event.clientX - mapPointer.startX;
+      const deltaY = event.clientY - mapPointer.startY;
+      if (!mapPointer.moved && Math.hypot(deltaX, deltaY) < 4) return;
+      mapPointer.moved = true;
+      el.ukAccMapSvg.style.cursor = 'grabbing';
+      event.preventDefault();
+      setMapViewBox(
+        mapPointer.startViewX - deltaX / mapPointer.rect.width * mapPointer.startWidth,
+        mapPointer.startViewY - deltaY / mapPointer.rect.height * mapPointer.startHeight,
+        mapPointer.startWidth
+      );
+    });
+
+    const finishMapPan = event => {
+      if (!mapPointer || (event.pointerId !== undefined && mapPointer.id !== event.pointerId)) return;
+      suppressMapClick = mapPointer.moved;
+      mapPointer = null;
+      el.ukAccMapSvg.style.cursor = 'grab';
+    };
+    el.ukAccMapSvg.addEventListener('pointerup', finishMapPan);
+    el.ukAccMapSvg.addEventListener('pointercancel', finishMapPan);
+    el.ukAccMapSvg.addEventListener('click', event => {
+      if (!suppressMapClick) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      suppressMapClick = false;
+    }, true);
 
     document.querySelectorAll('.sector-poly').forEach(poly => {
       poly.addEventListener('click', () => {
