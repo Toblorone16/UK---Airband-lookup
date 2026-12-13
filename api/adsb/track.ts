@@ -56,7 +56,21 @@ function lookupEndpoint(query: string): string {
 function extractAircraft(payload: unknown): Aircraft[] {
   if (!payload || typeof payload !== 'object') return [];
   const aircraft = (payload as { ac?: unknown }).ac;
-  return Array.isArray(aircraft) ? aircraft as Aircraft[] : [];
+  if (!Array.isArray(aircraft)) return [];
+  return aircraft
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map(normalizeAircraft);
+}
+
+function normalizeAircraft(aircraft: Aircraft): Aircraft {
+  const normalized = { ...aircraft };
+  for (const key of ['lat', 'lon', 'alt_baro', 'alt_geom', 'gs', 'track', 'baro_rate', 'geom_rate']) {
+    if (typeof aircraft[key] === 'string' && aircraft[key] !== 'ground') {
+      const number = Number(aircraft[key]);
+      normalized[key] = Number.isFinite(number) ? number : aircraft[key];
+    }
+  }
+  return normalized;
 }
 
 function matchesQuery(aircraft: Aircraft, query: string): boolean {

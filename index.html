@@ -881,6 +881,9 @@
                 <text x="224" y="398" fill="#e2e8f0" font-size="10" font-family="JetBrains Mono" text-anchor="middle" pointer-events="none">S8</text>
               </g>
 
+              <g id="airportPinsLayer" pointer-events="none"></g>
+              <g id="nearbyAircraftPinsLayer" pointer-events="none"></g>
+
               <!-- User "YOU ARE HERE" GPS Pin & VHF Reception Range Rings -->
               <g id="userMapPinGroup" class="hidden" pointer-events="none">
                 <!-- 120 NM High-Altitude Airband Horizon Ring -->
@@ -908,6 +911,12 @@
                     <path d="M0,-9 L1.4,-2 L8,1.6 L8,3.4 L1.4,1.3 L1.2,6 L3.4,7.8 L3.4,9.3 L0,8.3 L-3.4,9.3 L-3.4,7.8 L-1.2,6 L-1.4,1.3 L-8,3.4 L-8,1.6 L-1.4,-2 Z" fill="#38bdf8" stroke="#080c14" stroke-width="0.9" stroke-linejoin="round" />
                   </g>
                 </g>
+                <g id="acftPinHelicopter" class="hidden" transform="translate(180, 240) rotate(0)">
+                  <g class="acft-plane-flash" fill="#38bdf8" stroke="#080c14" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M-8,-1 H8 M-8,-2.2 V0.2 M8,-2.2 V0.2 M0,1.5 V8 M-2,7 H2 M-2,6 V8" fill="none" stroke-width="1.3" />
+                    <path d="M0,-4 C2,-4 2.2,-2 1.8,0 L1.4,2 H-1.4 L-1.8,0 C-2.2,-2 -2,-4 0,-4 Z" />
+                  </g>
+                </g>
                 <g id="acftPinLabelGroup" transform="translate(180, 223)">
                   <rect x="-48" y="-11" width="96" height="15" rx="4" fill="#080c14" stroke="#38bdf8" stroke-width="1.1" />
                   <text id="acftPinLabelText" x="0" y="-1" fill="#7dd3fc" font-size="7.5" font-family="JetBrains Mono" font-weight="700" text-anchor="middle">
@@ -916,6 +925,19 @@
                 </g>
               </g>
             </svg>
+          </div>
+
+          <div class="mt-3 panel-subcard p-3 flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Map filters">
+            <span class="text-[10px] font-mono-tech uppercase tracking-wide text-slate-400">Map Filters</span>
+            <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+              <input id="showAirportPins" type="checkbox" checked class="accent-emerald-400 cursor-pointer" />
+              Airport pins
+            </label>
+            <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+              <input id="showNearbyAircraftPins" type="checkbox" checked class="accent-sky-400 cursor-pointer" />
+              Nearby flights (35 NM)
+            </label>
+            <span id="mapLayerStatus" class="text-[10px] text-slate-500">Nearby flight pins appear after setting your location.</span>
           </div>
 
           <!-- Active Flight Corridor Inspector Box -->
@@ -1312,6 +1334,7 @@
     const AIRPORTS_BY_ICAO = new Map();
     CURATED_AIRPORTS.forEach(ap => AIRPORTS_BY_ICAO.set(ap.icao, ap));
     const GLOBAL_FREQS_BY_ICAO = new Map();
+    const GLOBAL_ALL_FREQS_BY_ICAO = new Map();
     let COUNTRIES_MAP = {
       GB: 'United Kingdom',
       IE: 'Ireland',
@@ -1432,10 +1455,16 @@
       userPinCore: document.getElementById('userPinCore'),
       userPinLabelGroup: document.getElementById('userPinLabelGroup'),
       userPinLabelText: document.getElementById('userPinLabelText'),
+      airportPinsLayer: document.getElementById('airportPinsLayer'),
+      nearbyAircraftPinsLayer: document.getElementById('nearbyAircraftPinsLayer'),
+      showAirportPins: document.getElementById('showAirportPins'),
+      showNearbyAircraftPins: document.getElementById('showNearbyAircraftPins'),
+      mapLayerStatus: document.getElementById('mapLayerStatus'),
 
       liveAcftMapPinGroup: document.getElementById('liveAcftMapPinGroup'),
       acftPinPulseCircle: document.getElementById('acftPinPulseCircle'),
       acftPinPlane: document.getElementById('acftPinPlane'),
+      acftPinHelicopter: document.getElementById('acftPinHelicopter'),
       acftPinLabelGroup: document.getElementById('acftPinLabelGroup'),
       acftPinLabelText: document.getElementById('acftPinLabelText'),
 
@@ -1547,6 +1576,89 @@
       return { x, y };
     }
 
+    function isWithinUkMapBounds(lat, lon) {
+      return lat >= 49.8 && lat <= 60.2 && lon >= -7.5 && lon <= 2.2;
+    }
+
+    function updateAirportMapPins() {
+      const layer = el.airportPinsLayer;
+      const visible = el.showAirportPins.checked;
+      layer.classList.toggle('hidden', !visible);
+      layer.replaceChildren();
+      if (!visible) return;
+
+      AIRPORTS_DB.forEach(ap => {
+        if (ap.icao === 'NA' || typeof ap.lat !== 'number' || typeof ap.lon !== 'number' || !isWithinUkMapBounds(ap.lat, ap.lon)) return;
+        const point = projectUkCoordsToSvg(ap.lat, ap.lon);
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        marker.setAttribute('transform', `translate(${point.x.toFixed(1)}, ${point.y.toFixed(1)})`);
+
+        const pin = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        pin.setAttribute('d', 'M0,-5.2 C-3,-5.2 -4.8,-3 -4.8,-0.5 C-4.8,2.1 0,6 0,6 C0,6 4.8,2.1 4.8,-0.5 C4.8,-3 3,-5.2 0,-5.2 Z');
+        pin.setAttribute('fill', '#34d399');
+        pin.setAttribute('stroke', '#080c14');
+        pin.setAttribute('stroke-width', '1');
+        marker.append(pin);
+
+        const center = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        center.setAttribute('cx', '0');
+        center.setAttribute('cy', '-1');
+        center.setAttribute('r', '1.2');
+        center.setAttribute('fill', '#080c14');
+        marker.append(center);
+
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        title.textContent = `${ap.icao} — ${ap.name}`;
+        marker.append(title);
+        layer.append(marker);
+      });
+    }
+
+    function updateNearbyAircraftMapPins() {
+      const layer = el.nearbyAircraftPinsLayer;
+      const visible = el.showNearbyAircraftPins.checked && Boolean(state.userLocation);
+      layer.classList.toggle('hidden', !visible);
+      layer.replaceChildren();
+      if (!visible) {
+        el.mapLayerStatus.textContent = state.userLocation
+          ? 'Nearby flight pins are turned off.'
+          : 'Nearby flight pins appear after setting your location.';
+        return;
+      }
+
+      const { lat: userLat, lon: userLon } = state.userLocation;
+      const aircraft = state.overheadAircraft.filter(item =>
+        Number.isFinite(item.lat) &&
+        Number.isFinite(item.lon) &&
+        haversineNm(userLat, userLon, item.lat, item.lon) <= 35 &&
+        isWithinUkMapBounds(item.lat, item.lon) &&
+        !(state.liveData?.hex && item.hex === state.liveData.hex)
+      );
+
+      aircraft.forEach(item => {
+        const point = projectUkCoordsToSvg(item.lat, item.lon);
+        const marker = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        marker.setAttribute('transform', `translate(${point.x.toFixed(1)}, ${point.y.toFixed(1)}) rotate(${Math.round(Number(item.trackDeg) || 0)})`);
+
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        icon.setAttribute('d', isHelicopterType(item.type)
+          ? 'M-5,-1 H5 M-5,-2 V0 M5,-2 V0 M0,1 V5 M-1.5,4 H1.5 M0,-2 C1.5,-2 1.7,-0.5 1.3,1 H-1.3 C-1.7,-0.5 -1.5,-2 0,-2 Z'
+          : 'M0,-5 L1,-1 L4,1 L4,2 L1,1.5 L0.8,4 L2,5 L2,5.8 L0,5.2 L-2,5.8 L-2,5 L-0.8,4 L-1,1.5 L-4,2 L-4,1 L-1, -1 Z');
+        icon.setAttribute('fill', '#38bdf8');
+        icon.setAttribute('stroke', '#080c14');
+        icon.setAttribute('stroke-width', '0.8');
+        icon.setAttribute('stroke-linejoin', 'round');
+        marker.append(icon);
+
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        title.textContent = `${item.cs} • ${item.type} • ${item.distNm.toFixed(1)} NM`;
+        marker.append(title);
+        layer.append(marker);
+      });
+
+      el.mapLayerStatus.textContent = `${aircraft.length} nearby flight${aircraft.length === 1 ? '' : 's'} shown within 35 NM.`;
+    }
+
     function resolveUkSectorForCoords(lat, lon) {
       if (!isWithinUkAirspace(lat, lon)) return null;
 
@@ -1634,6 +1746,33 @@
       ];
     }
 
+    function getAirportFrequencies(ap) {
+      const channels = [...resolveAirportChannels(ap), ...(GLOBAL_ALL_FREQS_BY_ICAO.get(ap.icao) || [])];
+      const seen = new Set();
+      return channels.filter(channel => {
+        const key = `${channel.freq}|${channel.unit}|${channel.role}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function getAirportFrequencyLabel(channel) {
+      const description = `${channel.unit} ${channel.role} ${channel.phase}`.toUpperCase();
+      if (description.includes('ATIS')) return 'ATIS';
+      if (/\b(GND|GROUND)\b/.test(description)) return 'Ground';
+      if (/\b(DEL|DELIVERY|CLEARANCE)\b/.test(description)) return 'Delivery';
+      if (/\b(TWR|TOWER)\b/.test(description)) return 'Tower';
+      if (description.includes('LARS') && /\b(APP|APPROACH|RADAR)\b/.test(description)) return 'Approach / LARS';
+      if (description.includes('LARS')) return 'LARS';
+      if (/\b(APP|APPROACH|DIRECTOR)\b/.test(description)) return 'Approach';
+      if (description.includes('AFIS')) return 'AFIS';
+      if (/\b(CTAF|UNICOM|RADIO)\b/.test(description)) return 'Radio';
+      if (channel.phase === 'DEPARTURE') return 'Departure';
+      if (channel.phase === 'ENROUTE') return 'En-Route';
+      return 'Airport Control';
+    }
+
     function parseCsvLine(line) {
       const result = [];
       let cur = '';
@@ -1686,14 +1825,18 @@
 
             if (!GLOBAL_FREQS_BY_ICAO.has(ident)) GLOBAL_FREQS_BY_ICAO.set(ident, []);
             const list = GLOBAL_FREQS_BY_ICAO.get(ident);
+            if (!GLOBAL_ALL_FREQS_BY_ICAO.has(ident)) GLOBAL_ALL_FREQS_BY_ICAO.set(ident, []);
+            const allList = GLOBAL_ALL_FREQS_BY_ICAO.get(ident);
+            const channel = {
+              phase,
+              unit: `${ident} ${type || 'VHF'}`,
+              role: desc || type || 'Airband VHF',
+              freq: freqMhz.toFixed(3),
+              band: phase === 'DELIVERY_TWR' ? 'SFC–3,000 ft' : 'Terminal / En-Route'
+            };
+            allList.push(channel);
             if (list.length < 4) {
-              list.push({
-                phase,
-                unit: `${ident} ${type || 'VHF'}`,
-                role: desc || type || 'Airband VHF',
-                freq: freqMhz.toFixed(3),
-                band: phase === 'DELIVERY_TWR' ? 'SFC–3,000 ft' : 'Terminal / En-Route'
-              });
+              list.push(channel);
             }
           }
           el.adsbFreqCountBadge.textContent = `${GLOBAL_FREQS_BY_ICAO.size.toLocaleString()} VHF airfields`;
@@ -1750,12 +1893,16 @@
           el.originCountrySelect.innerHTML = optionsHtml;
           el.destCountrySelect.innerHTML = optionsHtml;
           el.adsbDbCountBadge.textContent = `${AIRPORTS_DB.length.toLocaleString()} ADS-B airfields`;
+          if (state.userLocation) {
+            renderNearestAirportsVhfHorizon(state.userLocation.lat, state.userLocation.lon);
+          }
         } else {
           el.adsbDbCountBadge.textContent = `${AIRPORTS_DB.length} airfields ready`;
         }
       } catch (err) {
         el.adsbDbCountBadge.textContent = `${AIRPORTS_DB.length} airfields ready`;
       }
+      updateAirportMapPins();
     }
 
     function populateAirportDropdown(side) {
@@ -2020,7 +2167,9 @@
       renderNearestAirportsVhfHorizon(lat, lon);
       updateUserMapPin();
       updateMapVisuals();
+      updateNearbyAircraftMapPins();
       fetchOverheadAircraftRadar(lat, lon);
+      startOverheadRadarRefresh();
     }
 
     function renderNearestAirportsVhfHorizon(lat, lon) {
@@ -2044,30 +2193,67 @@
         .map(({ ap, distNm }) => {
           const channels = resolveAirportChannels(ap);
           const primary = channels[0];
+          const airportFrequencies = getAirportFrequencies(ap);
+          const detailsId = `near-ap-frequencies-${ap.icao.replace(/[^A-Z0-9_-]/gi, '')}`;
           // Minimum aircraft altitude (ft) required for VHF line-of-sight: d ≈ 1.23 * sqrt(h) => h ≈ (d / 1.23)^2
           const minAltFt = Math.max(500, Math.round(Math.pow(distNm / 1.23, 2) / 100) * 100);
           const groundRx = distNm <= 18 ? 'Ground / Tower Rx Likely' : `Aircraft Rx ≥ ${minAltFt.toLocaleString()} ft`;
           return `
-            <div class="rounded-xl bg-[#101726] border border-slate-800 p-2.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-slate-100 truncate">
-                  <span class="font-mono-tech text-emerald-400">${ap.icao}</span> • ${ap.name}
-                </div>
-                <div class="text-[11px] text-slate-400 font-mono-tech mt-0.5">
-                  ${distNm.toFixed(1)} NM • ${groundRx}
-                </div>
+            <div class="rounded-xl bg-[#101726] border border-slate-800 p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  class="near-ap-toggle-btn min-w-0 text-left cursor-pointer"
+                  data-details-id="${detailsId}"
+                  aria-expanded="false"
+                  aria-controls="${detailsId}"
+                >
+                  <span class="block text-xs font-bold text-slate-100 truncate">
+                    <span class="font-mono-tech text-emerald-400">${escapeHtml(ap.icao)}</span> • ${escapeHtml(ap.name)}
+                  </span>
+                  <span class="block text-[11px] text-slate-400 font-mono-tech mt-0.5">
+                    ${distNm.toFixed(1)} NM • ${escapeHtml(groundRx)} • Click for frequencies
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-near-icao="${escapeHtml(ap.icao)}"
+                  class="near-ap-tune-btn px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-mono-tech text-[11px] font-semibold shrink-0 transition cursor-pointer"
+                >
+                  ${primary ? escapeHtml(primary.freq) : 'Tune'}
+                </button>
               </div>
-              <button
-                type="button"
-                data-near-icao="${ap.icao}"
-                class="near-ap-tune-btn px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-mono-tech text-[11px] font-semibold shrink-0 transition cursor-pointer"
-              >
-                ${primary ? primary.freq : 'Tune'}
-              </button>
+              <div id="${detailsId}" class="near-ap-frequencies hidden border-t border-slate-800 pt-2 space-y-1.5">
+                ${airportFrequencies.map(channel => `
+                  <div class="flex items-start justify-between gap-3 rounded-lg bg-[#080c14]/70 px-2.5 py-2">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[10px] font-semibold uppercase tracking-wide text-emerald-300">${escapeHtml(getAirportFrequencyLabel(channel))}</span>
+                        <span class="text-[10px] text-slate-400">${escapeHtml(channel.unit)}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-300 mt-0.5">${escapeHtml(channel.role)}</div>
+                      <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(channel.band)}</div>
+                    </div>
+                    <span class="font-mono-tech text-xs font-bold text-amber-300 shrink-0">${escapeHtml(channel.freq)} MHz</span>
+                  </div>
+                `).join('')}
+                ${airportFrequencies.length === 0 ? '<div class="text-[11px] text-slate-500 py-2">No frequency data available for this airfield.</div>' : ''}
+                <div class="text-[10px] text-slate-500">Frequencies shown are those available in the airport data.</div>
+              </div>
             </div>
           `;
         })
         .join('');
+
+      el.nearestAirportsList.querySelectorAll('.near-ap-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const details = document.getElementById(btn.dataset.detailsId);
+          if (!details) return;
+          const expanded = btn.getAttribute('aria-expanded') === 'true';
+          btn.setAttribute('aria-expanded', String(!expanded));
+          details.classList.toggle('hidden', expanded);
+        });
+      });
 
       el.nearestAirportsList.querySelectorAll('.near-ap-tune-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2159,6 +2345,20 @@
       return Object.hasOwn(AIRCRAFT_TYPE_NAMES, code) ? AIRCRAFT_TYPE_NAMES[code] : '';
     }
 
+    const HELICOPTER_TYPE_CODES = new Set([
+      'A109', 'A139', 'A169', 'A189', 'AS32', 'AS50', 'AS55', 'AS65',
+      'B06', 'B06T', 'B407', 'B412', 'B429', 'B430', 'B505',
+      'CH47', 'EC20', 'EC25', 'EC30', 'EC35', 'EC45', 'EC55', 'EC75',
+      'H120', 'H125', 'H130', 'H135', 'H145', 'H160', 'H175', 'H215', 'H225', 'H47', 'H60',
+      'MD52', 'MD53', 'MD60', 'MI8', 'MI17', 'MI24', 'MI26',
+      'NH90', 'R22', 'R44', 'R66', 'S61', 'S64', 'S70', 'S76', 'S92',
+      'UH1', 'UH60'
+    ]);
+
+    function isHelicopterType(type) {
+      return HELICOPTER_TYPE_CODES.has(String(type || '').trim().toUpperCase());
+    }
+
     function trackOverheadAircraft(targetCs, targetHex) {
       state.callsign = targetCs;
       el.callsignInput.value = targetCs;
@@ -2219,13 +2419,19 @@
         const data = await resp.json();
         const raw = data.ac || data.aircraft || [];
         if (!Array.isArray(raw)) throw new Error('Unexpected ADS-B response');
-        acList = raw.filter(a =>
-          a &&
-          Number.isFinite(a.lat) &&
-          Number.isFinite(a.lon) &&
-          a.alt_baro !== 'ground' &&
-          haversineNm(lat, lon, a.lat, a.lon) <= 35
-        );
+        acList = raw
+          .map(a => {
+            if (!a || typeof a !== 'object') return null;
+            const aircraftLat = Number(a.lat);
+            const aircraftLon = Number(a.lon);
+            if (!Number.isFinite(aircraftLat) || !Number.isFinite(aircraftLon)) return null;
+            return { ...a, lat: aircraftLat, lon: aircraftLon };
+          })
+          .filter(a =>
+            a &&
+            a.alt_baro !== 'ground' &&
+            haversineNm(lat, lon, a.lat, a.lon) <= 35
+          );
       } catch (error) {
         console.error('Unable to scan nearby ADS-B traffic:', error);
         scanError = 'Unable to load nearby live ADS-B traffic. Try scanning again.';
@@ -2235,6 +2441,7 @@
 
       if (scanError) {
         state.overheadAircraft = [];
+        updateNearbyAircraftMapPins();
         el.overheadPlaneCount.textContent = '0 aircraft';
         el.overheadAircraftList.innerHTML = `<div class="text-xs text-rose-300 py-4 text-center">${escapeHtml(scanError)}</div>`;
         renderInterestingFlights([], scanError);
@@ -2263,6 +2470,9 @@
             cs,
             hex: String(ac.hex || '').toUpperCase(),
             type,
+            lat: ac.lat,
+            lon: ac.lon,
+            trackDeg: Number(ac.track || 0),
             squawk,
             altFt: Number.isFinite(altRaw) ? altRaw : 0,
             distNm,
@@ -2278,6 +2488,7 @@
         .sort((a, b) => a.distNm - b.distNm);
 
       state.overheadAircraft = enriched;
+      updateNearbyAircraftMapPins();
       el.overheadPlaneCount.textContent = `${enriched.length} aircraft`;
       renderInterestingFlights(enriched);
 
@@ -2320,6 +2531,15 @@
           trackOverheadAircraft(btn.dataset.trackCs, btn.dataset.trackHex);
         });
       });
+    }
+
+    function startOverheadRadarRefresh() {
+      if (overheadRadarRefreshTimer) clearInterval(overheadRadarRefreshTimer);
+      overheadRadarRefreshTimer = setInterval(() => {
+        if (state.userLocation) {
+          fetchOverheadAircraftRadar(state.userLocation.lat, state.userLocation.lon);
+        }
+      }, OVERHEAD_RADAR_REFRESH_MS);
     }
 
     function loadOverheadScannerBank() {
@@ -2501,6 +2721,8 @@
     let liveRefreshTimer = null;
     let lastRouteLookupMs = 0;
     const LIVE_REFRESH_MS = 8000;
+    const OVERHEAD_RADAR_REFRESH_MS = 15000;
+    let overheadRadarRefreshTimer = null;
 
     // Re-fetch the locked aircraft every few seconds so position, sector and frequency follow it
     function startLiveRefresh() {
@@ -2531,7 +2753,12 @@
       const pt = projectUkCoordsToSvg(lat, lon);
       el.acftPinPulseCircle.setAttribute('cx', pt.x.toFixed(1));
       el.acftPinPulseCircle.setAttribute('cy', pt.y.toFixed(1));
-      el.acftPinPlane.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${Math.round(Number(state.liveData.trackDeg) || 0)})`);
+      const position = `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${Math.round(Number(state.liveData.trackDeg) || 0)})`;
+      const helicopter = isHelicopterType(state.liveData.type);
+      el.acftPinPlane.setAttribute('transform', position);
+      el.acftPinHelicopter.setAttribute('transform', position);
+      el.acftPinPlane.classList.toggle('hidden', helicopter);
+      el.acftPinHelicopter.classList.toggle('hidden', !helicopter);
 
       const labelY = pt.y < 68 ? pt.y + 22 : pt.y - 16;
       el.acftPinLabelGroup.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${labelY.toFixed(1)})`);
@@ -2604,7 +2831,15 @@
           feedError = json.error || `ADS-B lookup failed (HTTP ${resp.status}).`;
         } else {
           const list = Array.isArray(json.ac) ? json.ac : [];
-          foundAc = list.find(a => typeof a.lat === 'number' && typeof a.lon === 'number') || list[0] || null;
+          foundAc = list
+            .map(a => {
+              if (!a || typeof a !== 'object') return null;
+              const aircraftLat = Number(a.lat);
+              const aircraftLon = Number(a.lon);
+              if (!Number.isFinite(aircraftLat) || !Number.isFinite(aircraftLon)) return null;
+              return { ...a, lat: aircraftLat, lon: aircraftLon };
+            })
+            .find(a => a !== null) || null;
           if (json.feed) feedName = json.feed;
         }
       } catch (e) {
@@ -3696,6 +3931,9 @@
     el.directoryTypeSelect.addEventListener('change', renderDirectory);
 
     // Interactive UK ACC Sector Map clicks
+    el.showAirportPins.addEventListener('change', updateAirportMapPins);
+    el.showNearbyAircraftPins.addEventListener('change', updateNearbyAircraftMapPins);
+
     document.querySelectorAll('.sector-poly').forEach(poly => {
       poly.addEventListener('click', () => {
         const code = poly.dataset.sector;
@@ -3787,6 +4025,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       syncFixedHeaderOffset();
       resetAllToBlank(false);
+      updateAirportMapPins();
       loadGlobalAdsbAirports();
     });
     window.addEventListener('load', () => {

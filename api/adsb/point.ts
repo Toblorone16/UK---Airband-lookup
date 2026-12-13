@@ -17,7 +17,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const getNumber = (key: string) => {
     const value = req.query[key];
-    return Number(Array.isArray(value) ? value[0] : value);
+    const raw = Array.isArray(value) ? value[0] : value;
+    if (raw === undefined || raw.trim() === '') return NaN;
+    return Number(raw);
   };
   const lat = getNumber('lat');
   const lon = getNumber('lon');
@@ -52,5 +54,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 function extractAircraft(payload: unknown): Aircraft[] {
   if (!payload || typeof payload !== 'object') return [];
   const aircraft = (payload as { ac?: unknown }).ac;
-  return Array.isArray(aircraft) ? aircraft as Aircraft[] : [];
+  if (!Array.isArray(aircraft)) return [];
+  return aircraft
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map(normalizeAircraft);
+}
+
+function normalizeAircraft(aircraft: Aircraft): Aircraft {
+  const normalized = { ...aircraft };
+  for (const key of ['lat', 'lon', 'alt_baro', 'alt_geom', 'gs', 'track', 'baro_rate', 'geom_rate']) {
+    if (typeof aircraft[key] === 'string' && aircraft[key] !== 'ground') {
+      const number = Number(aircraft[key]);
+      normalized[key] = Number.isFinite(number) ? number : aircraft[key];
+    }
+  }
+  return normalized;
 }
