@@ -138,6 +138,19 @@
       animation: aircraftPlaneFlash 1s ease-in-out infinite;
     }
 
+    /* Raster map layers (OpenStreetMap / satellite) under the sector chart */
+    #ukAccMapSvg.tile-mode .sector-poly {
+      fill-opacity: 0.3;
+    }
+    #ukAccMapSvg.tile-mode .sector-corridor,
+    #ukAccMapSvg.tile-mode .sector-active {
+      fill-opacity: 0.82;
+    }
+    #ukAccMapSvg.tile-mode > line,
+    #ukAccMapSvg.tile-mode > circle {
+      opacity: 0.4;
+    }
+
     /* Custom Scrollbars */
     ::-webkit-scrollbar {
       width: 6px;
@@ -862,12 +875,21 @@
 
           <!-- Inline SVG Schematic Map -->
           <div class="flex-1 bg-[#080c14] border border-slate-800 rounded-xl p-3 flex items-center justify-center relative min-h-[400px]">
+            <div id="mapAttribution" class="hidden absolute bottom-1 left-2 z-10 text-[9px] font-mono-tech text-slate-400/90 pointer-events-none"></div>
             <div class="absolute bottom-4 right-4 z-10 flex flex-col gap-1 rounded-lg border border-slate-700 bg-[#101726]/95 p-1 shadow-lg" role="group" aria-label="Map controls">
+              <div class="flex rounded-md overflow-hidden border border-slate-700" role="group" aria-label="Map layer mode">
+                <button type="button" data-map-mode="schematic" title="Schematic sector chart" class="px-1.5 py-1 text-[9px] font-bold tracking-wide transition cursor-pointer">CHART</button>
+                <button type="button" data-map-mode="osm" title="OpenStreetMap street layer" class="px-1.5 py-1 text-[9px] font-bold tracking-wide transition cursor-pointer">MAP</button>
+                <button type="button" data-map-mode="sat" title="Satellite imagery" class="px-1.5 py-1 text-[9px] font-bold tracking-wide transition cursor-pointer">SAT</button>
+              </div>
               <button type="button" id="mapZoomInBtn" title="Zoom in" aria-label="Zoom in on map" class="w-8 h-8 rounded-md bg-[#162033] hover:bg-slate-700 text-slate-100 text-lg font-bold transition cursor-pointer">+</button>
               <button type="button" id="mapZoomOutBtn" title="Zoom out" aria-label="Zoom out on map" class="w-8 h-8 rounded-md bg-[#162033] hover:bg-slate-700 text-slate-100 text-lg font-bold transition cursor-pointer">−</button>
               <button type="button" id="mapZoomResetBtn" title="Reset map view" aria-label="Reset map view" class="w-8 h-8 rounded-md bg-[#162033] hover:bg-slate-700 text-[10px] font-semibold text-slate-300 transition cursor-pointer">Reset</button>
             </div>
             <svg id="ukAccMapSvg" viewBox="0 0 360 465" class="w-full h-auto max-h-[430px] select-none touch-none cursor-grab">
+              <!-- Raster map tile layer (OpenStreetMap / satellite), drawn beneath the sector chart -->
+              <g id="mapTileLayer" pointer-events="none"></g>
+
               <!-- Radar Range Rings & Crosshairs -->
               <circle cx="180" cy="240" r="190" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />
               <circle cx="180" cy="240" r="125" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="4 4" />
@@ -1595,6 +1617,8 @@
 
       mapBadge: document.getElementById('mapBadge'),
       ukAccMapSvg: document.getElementById('ukAccMapSvg'),
+      mapTileLayer: document.getElementById('mapTileLayer'),
+      mapAttribution: document.getElementById('mapAttribution'),
       mapZoomInBtn: document.getElementById('mapZoomInBtn'),
       mapZoomOutBtn: document.getElementById('mapZoomOutBtn'),
       mapZoomResetBtn: document.getElementById('mapZoomResetBtn'),
@@ -1651,19 +1675,20 @@
     function updateMapView() {
       const width = 360 / mapZoom;
       const height = 465 / mapZoom;
-      mapViewX = Math.max(0, Math.min(360 - width, mapViewX));
-      mapViewY = Math.max(0, Math.min(465 - height, mapViewY));
+      mapViewX = Math.max(-150, Math.min(510 - width, mapViewX));
+      mapViewY = Math.max(-200, Math.min(665 - height, mapViewY));
       el.ukAccMapSvg.setAttribute('viewBox', `${mapViewX} ${mapViewY} ${width} ${height}`);
-      el.mapZoomInBtn.disabled = mapZoom >= 3;
+      el.mapZoomInBtn.disabled = mapZoom >= 6;
       el.mapZoomOutBtn.disabled = mapZoom <= 1;
       el.mapZoomInBtn.classList.toggle('opacity-40', el.mapZoomInBtn.disabled);
       el.mapZoomOutBtn.classList.toggle('opacity-40', el.mapZoomOutBtn.disabled);
-      el.ukAccMapSvg.classList.toggle('cursor-grab', mapZoom > 1);
-      el.ukAccMapSvg.classList.toggle('cursor-default', mapZoom <= 1);
+      el.ukAccMapSvg.classList.add('cursor-grab');
+      el.ukAccMapSvg.classList.remove('cursor-default');
+      renderMapTiles();
     }
 
     function setMapZoom(zoom, anchorX, anchorY) {
-      const nextZoom = Math.max(1, Math.min(3, zoom));
+      const nextZoom = Math.max(1, Math.min(6, zoom));
       if (anchorX === undefined || anchorY === undefined) {
         anchorX = mapViewX + 180 / mapZoom;
         anchorY = mapViewY + 232.5 / mapZoom;
@@ -1682,6 +1707,107 @@
       point.y = clientY;
       const screenMatrix = el.ukAccMapSvg.getScreenCTM();
       return screenMatrix ? point.matrixTransform(screenMatrix.inverse()) : null;
+    }
+
+    // =========================================================================
+    // RASTER MAP LAYERS (OpenStreetMap streets / Esri satellite) + FREE CAMERA
+    // Tiles are aligned to the schematic projection so pins & sectors stay put.
+    // =========================================================================
+
+    const TILE_SOURCES = {
+      osm: {
+        url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+        attribution: '© OpenStreetMap contributors'
+      },
+      sat: {
+        url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
+        attribution: 'Imagery © Esri World Imagery'
+      }
+    };
+    let mapTileMode = 'schematic';
+    let lastTileGridKey = null;
+
+    function svgLonToX(lon) { return 42 + ((lon + 7.5) / 9.7) * 266; }
+    function svgLatToY(lat) { return 48 + ((60.2 - lat) / 10.4) * 377; }
+    function svgXToLon(x) { return -7.5 + ((x - 42) / 266) * 9.7; }
+    function svgYToLat(y) { return 60.2 - ((y - 48) / 377) * 10.4; }
+    function mercYFrac(lat) {
+      const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+      return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+    }
+    function mercLat(yFrac) {
+      return (Math.atan(Math.sinh(Math.PI * (1 - 2 * yFrac))) * 180) / Math.PI;
+    }
+
+    function renderMapTiles() {
+      const layer = el.mapTileLayer;
+      if (mapTileMode === 'schematic') {
+        if (layer.firstChild) layer.textContent = '';
+        lastTileGridKey = null;
+        el.mapAttribution.classList.add('hidden');
+        return;
+      }
+      const src = TILE_SOURCES[mapTileMode];
+      el.mapAttribution.textContent = src.attribution;
+      el.mapAttribution.classList.remove('hidden');
+
+      const viewW = 360 / mapZoom;
+      const viewH = 465 / mapZoom;
+      const lonW = svgXToLon(mapViewX);
+      const lonE = svgXToLon(mapViewX + viewW);
+      const latN = svgYToLat(mapViewY);
+      const latS = svgYToLat(mapViewY + viewH);
+      // Pick a tile zoom so tiles render near their natural scale on screen,
+      // then cap the grid at ~48 tiles by dropping zoom levels if needed.
+      const svgPerDeg = (266 / 9.7) * mapZoom;
+      let z = Math.max(3, Math.min(9, Math.round(Math.log2((svgPerDeg * 360) / 256))));
+      let tiles = Math.pow(2, z);
+      let tx0 = Math.floor(((lonW + 180) / 360) * tiles);
+      let tx1 = Math.floor(((lonE + 180) / 360) * tiles);
+      let ty0 = Math.floor(mercYFrac(latN) * tiles);
+      let ty1 = Math.floor(mercYFrac(latS) * tiles);
+      while ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 48 && z > 3) {
+        z -= 1;
+        tiles /= 2;
+        tx0 = Math.floor(tx0 / 2);
+        tx1 = Math.floor(tx1 / 2);
+        ty0 = Math.floor(ty0 / 2);
+        ty1 = Math.floor(ty1 / 2);
+      }
+      const gridKey = `${mapTileMode}/${z}/${tx0}-${tx1}/${ty0}-${ty1}`;
+      if (gridKey === lastTileGridKey) return;
+      lastTileGridKey = gridKey;
+
+      layer.textContent = '';
+      const frag = document.createDocumentFragment();
+      const maxTile = Math.pow(2, z);
+      for (let tx = tx0; tx <= tx1; tx++) {
+        for (let ty = Math.max(0, ty0); ty <= Math.min(maxTile - 1, ty1); ty++) {
+          const lon0 = (tx / maxTile) * 360 - 180;
+          const lon1 = ((tx + 1) / maxTile) * 360 - 180;
+          const latTop = mercLat(ty / maxTile);
+          const latBot = mercLat((ty + 1) / maxTile);
+          const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+          img.setAttribute('x', svgLonToX(lon0).toFixed(2));
+          img.setAttribute('y', svgLatToY(latTop).toFixed(2));
+          img.setAttribute('width', (svgLonToX(lon1) - svgLonToX(lon0)).toFixed(2));
+          img.setAttribute('height', (svgLatToY(latBot) - svgLatToY(latTop)).toFixed(2));
+          img.setAttribute('preserveAspectRatio', 'none');
+          img.setAttribute('href', src.url(z, tx, ty));
+          frag.appendChild(img);
+        }
+      }
+      layer.appendChild(frag);
+    }
+
+    function applyMapModeStyles() {
+      document.querySelectorAll('[data-map-mode]').forEach(btn => {
+        const active = btn.dataset.mapMode === mapTileMode;
+        btn.className = `px-1.5 py-1 text-[9px] font-bold tracking-wide transition cursor-pointer ${
+          active ? 'bg-amber-400/25 text-amber-200' : 'bg-[#162033] text-slate-400 hover:text-slate-200'
+        }`;
+      });
+      el.ukAccMapSvg.classList.toggle('tile-mode', mapTileMode !== 'schematic');
     }
 
     function resolveUkSectorForCoords(lat, lon) {
@@ -3920,6 +4046,25 @@
     });
     setMapZoom(1);
 
+    // Map layer mode switcher (schematic chart / OpenStreetMap / satellite)
+    document.querySelectorAll('[data-map-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (mapTileMode === btn.dataset.mapMode) return;
+        mapTileMode = btn.dataset.mapMode;
+        lastTileGridKey = null;
+        applyMapModeStyles();
+        renderMapTiles();
+        showToast(
+          mapTileMode === 'osm'
+            ? 'OpenStreetMap street layer on — sectors overlaid.'
+            : mapTileMode === 'sat'
+            ? 'Satellite imagery on — sectors overlaid.'
+            : 'Schematic sector chart restored.'
+        );
+      });
+    });
+    applyMapModeStyles();
+
     el.ukAccMapSvg.addEventListener('wheel', event => {
       event.preventDefault();
       const point = getMapPointFromClient(event.clientX, event.clientY);
@@ -3928,8 +4073,13 @@
       setMapZoom(mapZoom * zoomFactor, point.x, point.y);
     }, { passive: false });
 
+    el.ukAccMapSvg.addEventListener('dblclick', event => {
+      const point = getMapPointFromClient(event.clientX, event.clientY);
+      if (point) setMapZoom(mapZoom * 1.75, point.x, point.y);
+    });
+
     el.ukAccMapSvg.addEventListener('pointerdown', event => {
-      if (mapZoom <= 1 || event.button !== 0) return;
+      if (event.button !== 0) return;
       mapPointer = {
         id: event.pointerId,
         clientX: event.clientX,
@@ -3960,8 +4110,6 @@
       if (mapDidDrag) {
         window.setTimeout(() => { mapDidDrag = false; }, 0);
       }
-      el.ukAccMapSvg.classList.toggle('cursor-grab', mapZoom > 1);
-      el.ukAccMapSvg.classList.toggle('cursor-default', mapZoom <= 1);
     }
 
     el.ukAccMapSvg.addEventListener('pointerup', finishMapPan);
