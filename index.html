@@ -957,7 +957,42 @@
                 <circle id="acftPinPulseCircle" cx="180" cy="240" r="10" fill="rgba(56, 189, 248, 0.45)" class="acft-pin-pulse" />
                 <g id="acftPinPlane" transform="translate(180, 240) rotate(0)">
                   <g class="acft-plane-flash">
-                    <path d="M0,-9 L1.4,-2 L8,1.6 L8,3.4 L1.4,1.3 L1.2,6 L3.4,7.8 L3.4,9.3 L0,8.3 L-3.4,9.3 L-3.4,7.8 L-1.2,6 L-1.4,1.3 L-8,3.4 L-8,1.6 L-1.4,-2 Z" fill="#38bdf8" stroke="#080c14" stroke-width="0.9" stroke-linejoin="round" />
+                    <g data-acft-icon="plane">
+                      <path d="M0,-9 L1.4,-2 L8,1.6 L8,3.4 L1.4,1.3 L1.2,6 L3.4,7.8 L3.4,9.3 L0,8.3 L-3.4,9.3 L-3.4,7.8 L-1.2,6 L-1.4,1.3 L-8,3.4 L-8,1.6 L-1.4,-2 Z" fill="#38bdf8" stroke="#080c14" stroke-width="0.9" stroke-linejoin="round" />
+                    </g>
+                    <g data-acft-icon="light" class="hidden">
+                      <path d="M0,-6.4 L1,-1.2 L6.4,0.9 L6.4,2.2 L1.1,1.4 L1,4.4 L2.4,5.7 L2.4,6.7 L0,6.1 L-2.4,6.7 L-2.4,5.7 L-1,4.4 L-1.1,1.4 L-6.4,2.2 L-6.4,0.9 L-1,-1.2 Z" fill="#7dd3fc" stroke="#080c14" stroke-width="0.9" stroke-linejoin="round" />
+                      <line x1="0" y1="-6.4" x2="0" y2="-8.4" stroke="#7dd3fc" stroke-width="1.3" stroke-linecap="round" />
+                    </g>
+                    <g data-acft-icon="heli" class="hidden">
+                      <line x1="0" y1="-4.4" x2="0" y2="-1.4" stroke="#34d399" stroke-width="1.3" />
+                      <line x1="-9" y1="-4.4" x2="9" y2="-4.4" stroke="#34d399" stroke-width="1.5" stroke-linecap="round" />
+                      <ellipse cx="0" cy="1" rx="3.2" ry="2.7" fill="#34d399" stroke="#080c14" stroke-width="0.9" />
+                      <line x1="0" y1="3.6" x2="0" y2="8.2" stroke="#34d399" stroke-width="1.4" stroke-linecap="round" />
+                      <line x1="-2.4" y1="8.4" x2="2.4" y2="8.4" stroke="#34d399" stroke-width="1.2" stroke-linecap="round" />
+                    </g>
+                    <g data-acft-icon="balloon" class="hidden">
+                      <path d="M0,-8.8 C4.7,-8.8 6.3,-4.7 4,-1.3 L1.4,1.3 L-1.4,1.3 L-4,-1.3 C-6.3,-4.7 -4.7,-8.8 0,-8.8 Z" fill="#fb923c" stroke="#080c14" stroke-width="0.9" stroke-linejoin="round" />
+                      <line x1="-1.2" y1="1.5" x2="-1.6" y2="3" stroke="#fb923c" stroke-width="0.9" />
+                      <line x1="1.2" y1="1.5" x2="1.6" y2="3" stroke="#fb923c" stroke-width="0.9" />
+                      <rect x="-1.8" y="3" width="3.6" height="2.7" rx="0.6" fill="#fb923c" stroke="#080c14" stroke-width="0.8" />
+                    </g>
+                    <g data-acft-icon="glider" class="hidden">
+                      <path d="M0,-7 L0.8,-0.6 L11.5,1.7 L11.5,2.8 L0.9,1.8 L0.7,4.6 L2.3,6 L2.3,6.9 L0,6.3 L-2.3,6.9 L-2.3,6 L-0.7,4.6 L-0.9,1.8 L-11.5,2.8 L-11.5,1.7 L-0.8,-0.6 Z" fill="#e2e8f0" stroke="#080c14" stroke-width="0.8" stroke-linejoin="round" />
+                    </g>
+                    <g data-acft-icon="fighter" class="hidden">
+                      <path d="M0,-8.2 L1.4,-1.7 L7.4,0.9 L7.4,2.1 L1.4,1.3 L1.1,4.6 L3,5.9 L3,7.1 L0,6.4 L-3,7.1 L-3,5.9 L-1.1,4.6 L-1.4,1.3 L-7.4,2.1 L-7.4,0.9 L-1.4,-1.7 Z" fill="#fbbf24" stroke="#080c14" stroke-width="0.9" stroke-linejoin="round" />
+                      <line x1="0" y1="-8.2" x2="0" y2="5" stroke="#080c14" stroke-width="0.5" opacity="0.55" />
+                    </g>
+                    <g data-acft-icon="milcargo" class="hidden">
+                      <path d="M0,-8.8 C1.8,-8.8 2,-6.4 1.9,-3.4 L2.1,2 L2.5,5.6 L2.9,6.9 L2.9,7.8 L0,7.2 L-2.9,7.8 L-2.9,6.9 L-2.5,5.6 L-2.1,2 L-1.9,-3.4 C-2,-6.4 -1.8,-8.8 0,-8.8 Z" fill="#fbbf24" stroke="#080c14" stroke-width="0.9" stroke-linejoin="round" />
+                      <rect x="-9.6" y="-2.2" width="19.2" height="2.1" rx="1" fill="#fbbf24" stroke="#080c14" stroke-width="0.7" />
+                      <rect x="-4.6" y="5.2" width="9.2" height="1.7" rx="0.8" fill="#fbbf24" stroke="#080c14" stroke-width="0.7" />
+                      <circle cx="-8.3" cy="-1.15" r="0.95" fill="#080c14" />
+                      <circle cx="-5.4" cy="-1.15" r="0.95" fill="#080c14" />
+                      <circle cx="5.4" cy="-1.15" r="0.95" fill="#080c14" />
+                      <circle cx="8.3" cy="-1.15" r="0.95" fill="#080c14" />
+                    </g>
                   </g>
                 </g>
                 <g id="acftPinLabelGroup" transform="translate(180, 223)">
@@ -2504,6 +2539,61 @@
       return AIRCRAFT_TYPE_NAMES[code] || `Aircraft type ${code}`;
     }
 
+    // =========================================================================
+    // Aircraft icon classification for the live map pin (like FR24 / ADS-B)
+    // =========================================================================
+
+    const ACFT_ICONS = {
+      plane:    { color: '56, 189, 248',  short: 'JET' },
+      light:    { color: '125, 211, 252', short: 'GA' },
+      heli:     { color: '52, 211, 153',  short: 'HELI' },
+      balloon:  { color: '251, 146, 60',  short: 'BALLOON' },
+      glider:   { color: '226, 232, 240', short: 'GLIDER' },
+      fighter:  { color: '251, 191, 36',  short: 'FIGHTER' },
+      milcargo: { color: '251, 191, 36',  short: 'MIL' }
+    };
+
+    const HELI_TYPE_RE = /^(EC\d|H\d{1,3}|AW\d|A1[0-9]{2}|AS[3-7]\d|S[679]\d|R22|R44|MI\d|B06|BK[14]|B2[0-9]{2}|B4[0-9]{2}|UH\d|AH\d|CH\d|HH\d)/;
+    const LIGHT_TYPE_RE = /^(C1[57][28]|C18[02]|C20[268]|C25[ABCEM]|P28|P34|DA[24]\d|SR2|M20|BE[357]\d|TBM|G[34]\d)/;
+    const FIGHTER_TYPE_RE = /^(F1[5-8]|F2[02]|F35|FA1|EUFI|TYPH|TOR|GR4|JAS3|MIG|SU[23])/;
+    const MIL_TYPE_RE = /^(C17|C130|C135|C5M|C27|C29|A400|K35|KC3|E3|P8|V22|CV22|AN1|AN2|IL7|IL8)/;
+    const MIL_CS_RE = /^(RRR|RRF|ASCOT|SHF|UKP|RCH|CNV|NATO|NAF|GAF|SPAR|TARTN|TOPMA|JEDI|VIPER)/;
+    const FIGHTER_DESC_RE = /TYPHOON|TORNADO|EUROFIGHTER|F-?15|F-?16|F-?22|F-?35|LIGHTNING|RAPTOR|HORNET|HARRIER/;
+    const CARGO_DESC_RE = /ATLAS|HERCULES|GLOBEMASTER|VOYAGER|STRATOTANKER|A400|C-?130|C-?17|SENTRY|POSEIDON|NIMROD/;
+
+    function classifyAircraftIcon(ld) {
+      const cs = String(ld.callsign || '').toUpperCase();
+      const type = String(ld.type || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const desc = String(ld.desc || '').toUpperCase();
+      const cat = String(ld.cat || '');
+
+      if (cat === '7' || desc.includes('HELICOPTER') || HELI_TYPE_RE.test(type) ||
+          /^(HELIMED|HLE|CG\d|NPAS|POLIC)/.test(cs) || /POLICE|COASTGUARD|AMBULANCE|RESCUE HELI/.test(desc)) {
+        return 'heli';
+      }
+      if (cat === '9' || desc.includes('BALLOON') || /^(BALL|GASB|HOTAIR)/.test(type)) return 'balloon';
+      if (cat === '8' || /GLIDER|SAILPLANE|HANG.?GLIDER|PARAGLIDER/.test(desc) || /^GLID/.test(type)) return 'glider';
+
+      const milCs = MIL_CS_RE.test(cs);
+      if (FIGHTER_TYPE_RE.test(type) || FIGHTER_DESC_RE.test(desc) || cs.includes('VIPER')) return 'fighter';
+      if (MIL_TYPE_RE.test(type) || CARGO_DESC_RE.test(desc) || milCs) return 'milcargo';
+      if (LIGHT_TYPE_RE.test(type) || cat === '1') return 'light';
+      return 'plane';
+    }
+
+    function applyAircraftIconToPin() {
+      const key = state.liveData ? classifyAircraftIcon(state.liveData) : 'plane';
+      const meta = ACFT_ICONS[key] || ACFT_ICONS.plane;
+      el.acftPinPlane.querySelectorAll('[data-acft-icon]').forEach(g => {
+        g.classList.toggle('hidden', g.dataset.acftIcon !== key);
+      });
+      el.acftPinPulseCircle.setAttribute('fill', `rgba(${meta.color}, 0.45)`);
+      const labelRect = el.acftPinLabelGroup.querySelector('rect');
+      if (labelRect) labelRect.setAttribute('stroke', `rgb(${meta.color})`);
+      el.acftPinLabelText.setAttribute('fill', `rgb(${meta.color})`);
+      return meta;
+    }
+
     // Re-fetch the locked aircraft every few seconds so position, sector and frequency follow it
     function startLiveRefresh() {
       stopLiveRefresh();
@@ -2535,9 +2625,11 @@
       el.acftPinPulseCircle.setAttribute('cy', pt.y.toFixed(1));
       el.acftPinPlane.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${Math.round(Number(state.liveData.trackDeg) || 0)})`);
 
+      const iconMeta = applyAircraftIconToPin();
       const labelY = pt.y < 68 ? pt.y + 22 : pt.y - 16;
       el.acftPinLabelGroup.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${labelY.toFixed(1)})`);
-      el.acftPinLabelText.textContent = (callsign || 'LIVE ACFT').slice(0, 12).toUpperCase();
+      const label = `${(callsign || 'LIVE ACFT').slice(0, 10).toUpperCase()} • ${iconMeta.short}`;
+      el.acftPinLabelText.textContent = label.slice(0, 18);
       el.liveAcftMapPinGroup.classList.remove('hidden');
     }
 
@@ -2650,6 +2742,8 @@
         reg,
         hex,
         type,
+        desc: (foundAc.desc || '').trim(),
+        cat: foundAc.cat == null ? '' : String(foundAc.cat),
         lat: foundAc.lat,
         lon: foundAc.lon,
         altFt,
